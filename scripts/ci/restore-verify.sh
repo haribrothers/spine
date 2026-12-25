@@ -33,10 +33,13 @@ cleanup() {
   rm -rf "$work"
 }
 trap cleanup EXIT
+. "$repo/scripts/ci/built-images.sh"
+remember_built_images
 
 node "$repo/scripts/release/release-compose.mjs" "$version" >"$work/docker-compose.yml"
 cp "$repo/docker/Caddyfile" "$repo/.env.example" "$repo/scripts/install.sh" "$repo/scripts/backup.sh" "$repo/scripts/restore.sh" "$work/"
 cd "$work"
+never_pull_built_images
 
 sign_in() {
   rm -f "$jar"
@@ -99,6 +102,7 @@ step "Restore"
 BACKUP_PASSPHRASE="restore-verify passphrase" ./restore.sh "$archive"
 
 step "Compare"
+check_built_images
 wait_for_pdfs
 sign_in
 after_tb=$(trial_balance)

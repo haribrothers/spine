@@ -29,6 +29,7 @@ cleanup() {
   rm -rf "$work"
 }
 trap cleanup EXIT
+. "$repo/scripts/ci/built-images.sh"
 
 # The newest release before this version (semver order, pre-releases first).
 previous=${PREVIOUS_VERSION:-$(git -C "$repo" tag --list 'v*' | sed 's/^v//' | node -e '
@@ -49,6 +50,8 @@ if [ -z "$previous" ]; then
   printf 'upgrade-verify: there is no release before %s to upgrade from, so there is nothing to check yet.\n' "$version"
   exit 0
 fi
+
+remember_built_images
 
 step "Install Spine $previous"
 mkdir "$work/spine"
@@ -115,9 +118,11 @@ cp "$repo/docker/Caddyfile" "$repo/scripts/install.sh" "$repo/scripts/backup.sh"
 # 1.0.0-beta.1's upgrade.sh predates handing over to the new version's own
 # script (docs/beta.md › A new beta), so from it, take the new one first.
 [ "$previous" != 1.0.0-beta.1 ] || cp "$next/upgrade.sh" ./upgrade.sh
+never_pull_built_images
 ./upgrade.sh --version "$version" --files "$next"
 
 step "Compare"
+check_built_images
 grep -qx "SPINE_VERSION=$version" .env || fail ".env doesn't name $version"
 # D-279: the upgrade keeps the install's port (80 from before SPINE_PORT existed).
 grep -qx "SPINE_PORT=$port" .env || fail "the upgrade didn't keep port $port (SPINE_PORT=$port in .env)"

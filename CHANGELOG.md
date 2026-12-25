@@ -13,6 +13,11 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-25 — Tests: the nightly checks the images it builds, and a random failure
+
+- **Restore and upgrade checks:** once a version was published, `install.sh`'s pull replaced the images built from the commit with the published ones, so the nightly checked the last release. `restore-verify.sh` and `upgrade-verify.sh` now never pull Spine's own images, and fail if a container runs any other (`scripts/ci/built-images.sh`). `install.sh` and `upgrade.sh` are unchanged.
+- **`us-ops-18`** (rate limits) gave its visitors random addresses, and failed when one came up twice. Each visitor now has its own.
+
 ### 2026-12-25 — Security: 15 new advisories in dependencies
 
 - **What was wrong:** the dependency audit failed on 3 critical and 12 high advisories published since beta.7, which fails CI on any pull request.
