@@ -13,6 +13,23 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-25 — Security: 15 new advisories in dependencies
+
+- **What was wrong:** the dependency audit failed on 3 critical and 12 high advisories published since beta.7, which fails CI on any pull request.
+- **Upgraded:** Better Auth and its plugins 1.7.11 → 1.7.16 (kept on one exact version), DOMPurify 3.5.2, Papa Parse 5.7.2 and node-html-parser 9.0.23.
+- **Pinned with `pnpm.overrides`:** cross-spawn, domutils, es-toolkit, parse5, unzipper, Vite and ws, each to a fixed version. No advisory was added to the accepted list.
+- The lockfile still has one React for the web packages (19.2.8) and one for the native ones (19.2.3).
+
+### 2026-12-25 — Tests: two that failed because of the date
+
+- **`us-inv-21`** (recurring invoices) used an end date of 2026-12-31, so from 2026-12-02 the app rightly refused the schedule: its first invoice fell after its end. The dates now follow today's.
+- **`us-job-35`** (milestones) didn't allow for the year in a due date, which the page adds when the date isn't this year. Nothing in the app changes.
+
+### 2026-12-24 — Fix: the API image builds again (nightly checks)
+
+- **What was wrong:** the nightly self-hosting checks failed from 2026-12-05. `node:22-alpine` had moved to Alpine 3.25, which doesn't package `postgresql16-client`, so the API image stopped building. A release would have failed the same way. Published images aren't affected.
+- **Fix:** the API and web images are built on `node:22-alpine3.24`, so the Alpine version changes only when we change it.
+
 ### 2026-11-24 — Version 1.0.0-beta.7
 
 - **Version 1.0.0-beta.7**, the first release from the fresh repository: the cleanup below, with release notes in `.github/release-notes/v1.0.0-beta.7.md`. The version, the download commands, the three Compose files' default image tag and the API reference's version say `1.0.0-beta.7`.
