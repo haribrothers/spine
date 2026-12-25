@@ -11,8 +11,9 @@ import { createTestApp, signUp, type TestApp } from "../test-utils/test-app";
 describe("US-OPS-18 · public routes resist enumeration and rate limits hold (requires local Postgres)", () => {
   let testApp: TestApp;
   let cookie: string;
-  /** A fresh visitor address each test, as the proxy (Caddy) reports it. */
-  const visitor = () => `203.0.113.${Math.floor(Math.random() * 250) + 1}`;
+  let visitors = 0;
+  /** A visitor address not used before (one that was may be at its limit), as the proxy (Caddy) reports it. */
+  const visitor = () => `203.0.113.${++visitors}`;
   const get = (path: string, ip: string) => fetch(`${testApp.baseUrl}${path}`, { headers: { "X-Forwarded-For": ip } });
   const api = (method: string, path: string, body?: unknown) =>
     fetch(`${testApp.baseUrl}${path}`, { method, headers: { cookie, "Idempotency-Key": randomUUID(), "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
