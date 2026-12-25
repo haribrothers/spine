@@ -34,6 +34,7 @@ import { ReportExportMenu } from "../../../components/report-export-menu";
 import { PhoneMoreActions } from "../../../lib/phone-bar";
 import { PrintHeader, PrintRangeProvider } from "../../../components/print-header";
 import { toIsoDate } from "../../../lib/dates";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 const day = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString(orgLocaleTag(), { month: "short", day: "numeric", year: "numeric" });
 
@@ -54,7 +55,7 @@ export function JournalsExplorer() {
   const router = useRouter();
   const isOwner = useMyRole() === "owner";
   const [rows, setRows] = useState<ManualJournal[] | null>(null);
-  const [currency, setCurrency] = useState("USD");
+  const currency = useOrgCurrency();
   const [yearStart, setYearStart] = useState(() => `${new Date().getFullYear()}-01-01`);
   const [status, setStatus] = useState<"all" | "posted" | "reversed">("all");
   const [from, setFrom] = useState<Date | undefined>();
@@ -69,10 +70,6 @@ export function JournalsExplorer() {
 
   useEffect(() => {
     load();
-    apiClient
-      .get<{ value: { code: string } | null }>("/org/settings/currency")
-      .then((res) => res.value?.code && setCurrency(res.value.code))
-      .catch(() => {});
     apiClient
       .get<{ value: { month: number; day: number } | null }>("/org/settings/financial_year_start")
       .then((res) => res.value && setYearStart(financialYearStart(res.value)))

@@ -40,15 +40,10 @@ import { LostReasonChips } from "./lead-closed-dialogs";
 import { daysInStage, daysLabel } from "./pipeline-state";
 
 import { SectionLink } from "../../../components/section-link";
-// Same list quote-builder.tsx uses for its currency Combobox.
-const COMMON_CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "INR", "AED", "SGD", "NZD", "ZAR"];
+import { currencyOptions } from "../../../lib/currencies";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 const UNASSIGNED = "__unassigned__";
 const DAY_MONTH: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
-
-interface CurrencyLocaleValue {
-  code: string;
-  locale: string;
-}
 
 /** Open follow-ups first, soonest due first; then the rest, newest first. */
 export function sortFollowUps(activities: Activity[]): Activity[] {
@@ -90,7 +85,10 @@ export function LeadDrawer({ open, onOpenChange, lead, contacts, leads, stages, 
   const [title, setTitle] = useState("");
   const [stageId, setStageId] = useState("");
   const [amount, setAmount] = useState(0n);
-  const [currency, setCurrency] = useState("USD");
+  // The business's currency until another is chosen.
+  const orgCurrency = useOrgCurrency();
+  const [chosenCurrency, setCurrency] = useState<string | null>(null);
+  const currency = chosenCurrency ?? orgCurrency;
   const [source, setSource] = useState("");
   const [owner, setOwner] = useState(UNASSIGNED);
   const [closeDate, setCloseDate] = useState("");
@@ -131,12 +129,7 @@ export function LeadDrawer({ open, onOpenChange, lead, contacts, leads, stages, 
       setCloseDate("");
       setLostReason(null);
       setLostNote("");
-      apiClient
-        .get<{ key: string; value: CurrencyLocaleValue | null }>("/org/settings/currency")
-        .then((res) => {
-          if (res.value?.code) setCurrency(res.value.code);
-        })
-        .catch(() => {});
+      setCurrency(null);
     }
     // Only when the drawer opens or switches lead — not when the board refreshes the same lead under it.
   }, [open, lead?.id, defaultStageId]);
@@ -165,10 +158,7 @@ export function LeadDrawer({ open, onOpenChange, lead, contacts, leads, stages, 
   const contact = contacts.find((c) => c.id === contactId);
   const creator = lead?.createdByUserId ? members.find((m) => m.userId === lead.createdByUserId)?.name : null;
 
-  const currencyOptions = useMemo(() => {
-    const codes = COMMON_CURRENCIES.includes(currency) ? COMMON_CURRENCIES : [currency, ...COMMON_CURRENCIES];
-    return codes.map((code) => ({ value: code, label: code }));
-  }, [currency]);
+  const currencies = useMemo(() => currencyOptions(currency, orgCurrency), [currency, orgCurrency]);
   const sourceOptions = useMemo(() => {
     const values = new Set(leads.flatMap((l) => (l.source ? [l.source] : [])));
     if (source) values.add(source);
@@ -186,6 +176,10 @@ export function LeadDrawer({ open, onOpenChange, lead, contacts, leads, stages, 
 
   async function save() {
     if (!canSave) return;
+    if (!currency) {
+      setError(t("common.currency.choose"));
+      return;
+    }
     setSaving(true);
     setError(null);
     const body = {
@@ -272,7 +266,7 @@ export function LeadDrawer({ open, onOpenChange, lead, contacts, leads, stages, 
               {(field) => <MoneyInput {...field} value={amount} onValueChange={setAmount} currency={currency} disabled={!editable} />}
             </FormField>
             <FormField label={t("leads.drawer.currency")}>
-              {(field) => <Combobox {...field} options={currencyOptions} value={currency} onValueChange={setCurrency} disabled={!editable} />}
+              {(field) => <Combobox {...field} options={currencies} value={currency} onValueChange={setCurrency} disabled={!editable} />}
             </FormField>
             <FormField label={t("leads.drawer.owner")}>
               {(field) => (

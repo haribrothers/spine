@@ -37,6 +37,7 @@ import { formatMoney, orgLocaleTag } from "../../../lib/money";
 import { NoAccess } from "../../../components/no-access";
 import { formatDay } from "./dates";
 import { useToast } from "../../../components/toast-host";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 const finishedAt = (iso: string) => new Date(iso).toLocaleString(orgLocaleTag(), { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -50,7 +51,7 @@ export function ReconciliationsHistory({ accountId }: { accountId: string }) {
   const canReconcile = useCapability("banking.reconcile");
   const [account, setAccount] = useState<MoneyAccount | null>(null);
   const [rows, setRows] = useState<ReconciliationSummary[] | null>(null);
-  const [currency, setCurrency] = useState("USD");
+  const currency = useOrgCurrency();
   const [error, setError] = useState<string | null>(null);
   const [undoing, setUndoing] = useState<ReconciliationSummary | null>(null);
   const [busy, setBusy] = useState(false);
@@ -69,14 +70,12 @@ export function ReconciliationsHistory({ accountId }: { accountId: string }) {
 
   const load = useCallback(async () => {
     try {
-      const [accounts, list, settings] = await Promise.all([
+      const [accounts, list] = await Promise.all([
         apiClient.get<MoneyAccount[]>("/money-accounts"),
         apiClient.get<ReconciliationSummary[]>(`/money-accounts/${accountId}/reconciliations`),
-        apiClient.get<{ value: { code: string } | null }>("/org/settings/currency").catch(() => ({ value: null })),
       ]);
       setAccount(accounts.find((a) => a.id === accountId) ?? null);
       setRows(list);
-      if (settings.value?.code) setCurrency(settings.value.code);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("banking.history.loadError"));
     }

@@ -61,6 +61,7 @@ import { LeadDrawer } from "./lead-drawer";
 import { LeadLostDialog, LeadWonDialog } from "./lead-closed-dialogs";
 import { useToast } from "../../../components/toast-host";
 import { PipelineSummaryLine, PipelineSummaryStrip } from "./pipeline-summary";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 import {
   CLOSED_WINDOW_DAYS,
   SORTERS,
@@ -137,7 +138,7 @@ export function LeadsBoard() {
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [members, setMembers] = useState<MemberRow[]>([]);
-  const [currency, setCurrency] = useState("USD");
+  const currency = useOrgCurrency();
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshFailed, setRefreshFailed] = useState(false);
@@ -243,10 +244,6 @@ export function LeadsBoard() {
       .get<MemberRow[]>("/org/members")
       .then(setMembers)
       .catch(() => setMembers([]));
-    apiClient
-      .get<{ value: { code: string } | null }>("/org/settings/currency")
-      .then((res) => res.value?.code && setCurrency(res.value.code))
-      .catch(() => {});
   }, [load]);
 
   // US-CRM-28: back on the tab after 30 s or more, refresh quietly.

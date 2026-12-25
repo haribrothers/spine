@@ -380,6 +380,7 @@ function TemplateStepBody({ onSaved, onSkip }: { onSaved: () => void; onSkip: ()
 }
 
 function CurrencyStepBody({ onSaved, onSkip, onChange }: { onSaved: () => void; onSkip: () => void; onChange: (value: CurrencyLocaleValue) => void }) {
+  const router = useRouter();
   const { value, ready } = useSettingsValue<CurrencyLocaleValue>("currency", { code: "USD", locale: "en-US" });
   if (!ready) return <StepLoading />;
   return (
@@ -388,6 +389,8 @@ function CurrencyStepBody({ onSaved, onSkip, onChange }: { onSaved: () => void; 
       onChange={onChange}
       onSave={async (v) => {
         await apiClient.put("/org/settings/currency", { value: v });
+        // The app's layout may have been visited already, with the currency as it was.
+        router.refresh();
         onSaved();
       }}
       onSkip={onSkip}

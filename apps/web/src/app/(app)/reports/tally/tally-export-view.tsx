@@ -6,10 +6,11 @@ import { Download } from "lucide-react";
 import { Alert, AlertDescription, Button, StatCard, StatementTable } from "@spine/ui";
 import { ReportToolbar } from "../../../../components/report-toolbar";
 import { FINANCIAL_STATEMENTS_NO_ACCESS } from "@spine/shared";
-import { iso, useCurrency } from "../analysis-shared";
+import { iso } from "../analysis-shared";
 import { RangeFilters, rangeSummary, ReportFootnote, ReportKpis, useReport } from "../report-kit";
 import { useT } from "../../../../lib/i18n";
 import { orgLocaleTag } from "../../../../lib/money";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
@@ -35,7 +36,7 @@ function yearStart(currency: string, today = new Date()): Date {
  */
 export function TallyExportView() {
   const t = useT();
-  const currency = useCurrency();
+  const currency = useOrgCurrency();
   const [from, setFrom] = useState<Date | null>(null);
   const [to, setTo] = useState<Date>(() => new Date());
   const start = from ?? yearStart(currency);

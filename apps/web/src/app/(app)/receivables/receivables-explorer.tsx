@@ -52,6 +52,7 @@ import { SectionLink } from "../../../components/section-link";
 import { t, useT } from "../../../lib/i18n";
 import { useIsPhone } from "../../../lib/use-is-phone";
 import { useSelectMode, PhoneMoreActions } from "../../../lib/phone-bar";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 const ALL_AGES = "__all__";
 const AGE_OPTIONS = ["overdue", "current", "0-30", "31-60", "61-90", "90+"] as const satisfies readonly (typeof RECEIVABLES_AGES)[number][];
 
@@ -197,7 +198,7 @@ export function ReceivablesExplorer() {
     );
   }
 
-  const currency = report?.invoices[0]?.currency ?? "USD";
+  const currency = useOrgCurrency();
   const overdueCount = report ? report.invoices.filter((r) => r.bucket !== "current").length : 0;
   const ageQuery = state.age ? `?age=${encodeURIComponent(state.age)}` : "";
   const search = (

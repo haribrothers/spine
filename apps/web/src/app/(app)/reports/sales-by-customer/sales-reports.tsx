@@ -7,9 +7,10 @@ import { ReportToolbar } from "../../../../components/report-toolbar";
 import { type AnalysisDocumentRef, type SalesByCustomerReport, type SalesByCustomerRow, type SalesByItemReport, type SalesByItemRow } from "@spine/shared";
 import { formatMoney, orgLocaleTag } from "../../../../lib/money";
 import { ReportExportMenu } from "../../../../components/report-export-menu";
-import { DocumentsDialog, iso, quarterStart, ReportTabs, useCurrency } from "../analysis-shared";
+import { DocumentsDialog, iso, quarterStart, ReportTabs } from "../analysis-shared";
 import { RangeFilters, rangeSummary, ReportFootnote, ReportKpis, useReport } from "../report-kit";
 import { t, useT } from "../../../../lib/i18n";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 const TABS = [
   { value: "customer", label: t("reports.sales.tabCustomer"), href: "/reports/sales-by-customer" },
@@ -25,7 +26,7 @@ const quantityText = (q: number) => q.toLocaleString(orgLocaleTag(), { maximumFr
  */
 export function SalesReports({ tab }: { tab: "customer" | "item" }) {
   const t = useT();
-  const currency = useCurrency();
+  const currency = useOrgCurrency();
   const [from, setFrom] = useState<Date>(quarterStart);
   const [to, setTo] = useState<Date>(() => new Date());
   const [drill, setDrill] = useState<{ title: string; documents: AnalysisDocumentRef[] } | null>(null);

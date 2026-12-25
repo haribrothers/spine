@@ -46,6 +46,7 @@ import { t as translate, useT } from "../../../../lib/i18n";
 import { ContactPicker } from "../contact-picker";
 import { blankLine, computeLinePreview, VendorBillLineEditor, type EditableVendorBillLine } from "../vendor-bill-line-editor";
 import { fromIsoDate, toIsoDate } from "../../../../lib/dates";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 type Ends = "never" | "on_date" | "after_count";
 
@@ -110,7 +111,10 @@ export function RecurringBillDialog({
   const t = useT();
   const [name, setName] = useState("");
   const [contactId, setContactId] = useState("");
-  const [currency, setCurrency] = useState("USD");
+  // The business's currency until another is chosen.
+  const orgCurrency = useOrgCurrency();
+  const [chosenCurrency, setCurrency] = useState<string | null>(null);
+  const currency = chosenCurrency ?? orgCurrency;
   const [frequency, setFrequency] = useState<RecurringFrequency>("monthly");
   const [dayRule, setDayRule] = useState("1");
   const [startsOn, setStartsOn] = useState<Date | undefined>(new Date());
@@ -164,12 +168,7 @@ export function RecurringBillDialog({
     setMode("record");
     setLines(prefill?.lines.length ? toEditableLines(prefill.lines) : [blankLine()]);
     setEditingLines(!prefill);
-    if (prefill) setCurrency(prefill.currency);
-    else
-      apiClient
-        .get<{ value: { code?: string } | null }>("/org/settings/currency")
-        .then((res) => res.value?.code && setCurrency(res.value.code))
-        .catch(() => {});
+    setCurrency(prefill?.currency ?? null);
   }, [open, schedule, prefill]);
 
   useEffect(() => {
@@ -191,6 +190,10 @@ export function RecurringBillDialog({
 
   async function handleSave() {
     setError(null);
+    if (!currency) {
+      setError(t("common.currency.notLoaded"));
+      return;
+    }
     const found: Record<string, string> = {};
     const today = toIsoDate(new Date());
     const starts = startsOn ? toIsoDate(startsOn) : "";

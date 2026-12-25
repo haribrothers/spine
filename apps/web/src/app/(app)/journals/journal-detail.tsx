@@ -31,6 +31,7 @@ import { useMyRole } from "../../../lib/role-context";
 import { JournalDialog } from "./journal-dialog";
 import { useLoadFailure } from "../../../lib/use-load-failure";
 import { toIsoDate } from "../../../lib/dates";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 const day = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString(orgLocaleTag(), { month: "short", day: "numeric", year: "numeric" });
 
@@ -39,7 +40,7 @@ export function JournalDetail({ journalId }: { journalId: string }) {
   const t = useT();
   const loadFailed = useLoadFailure(journalId);
   const [journal, setJournal] = useState<ManualJournal | null>(null);
-  const [currency, setCurrency] = useState("USD");
+  const currency = useOrgCurrency();
   const [error, setError] = useState<string | null>(null);
   // US-RPT-21
   const router = useRouter();
@@ -73,10 +74,6 @@ export function JournalDetail({ journalId }: { journalId: string }) {
 
   useEffect(() => {
     load();
-    apiClient
-      .get<{ value: { code: string } | null }>("/org/settings/currency")
-      .then((res) => res.value?.code && setCurrency(res.value.code))
-      .catch(() => {});
   }, [load]);
 
   const money = (v: string) => (BigInt(v) === 0n ? "" : formatMoney(BigInt(v), currency));

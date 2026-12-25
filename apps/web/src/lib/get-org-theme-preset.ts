@@ -5,7 +5,7 @@ const API_URL = process.env.API_URL ?? "http://localhost:4000";
 
 /**
  * US-SET-09 — the organisation's theme preset (Settings › Branding), read
- * server-side the same way as get-org-locale.ts. Spine Blue when it isn't
+ * server-side the same way as get-org-money.ts. Spine Blue when it isn't
  * set or can't be read.
  */
 export async function getOrgThemePreset(): Promise<ThemePreset> {

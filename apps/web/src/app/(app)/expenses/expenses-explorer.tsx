@@ -39,6 +39,7 @@ import type { Expense, ExpenseCategory } from "./types";
 import { useT } from "../../../lib/i18n";
 import { PhoneMoreActions } from "../../../lib/phone-bar";
 import { useIsPhone } from "../../../lib/use-is-phone";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 const ALL = "__all__";
 const STATE_OPTIONS = EXPENSE_STATES.map((s) => ({ value: s, label: EXPENSE_STATE_LABELS[s] }));
@@ -71,7 +72,6 @@ export function ExpensesExplorer({ currentUserId }: { currentUserId: string | nu
   const [state, setState] = useState<ExpensesListState>(() => parseExpensesState(new URLSearchParams(searchParams.toString())));
   const [expenses, setExpenses] = useState<Expense[] | null>(null);
   const [categories, setCategories] = useState<ExpenseCategory[]>([]);
-  const [currency, setCurrency] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<{ title: string; message: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -135,10 +135,6 @@ export function ExpensesExplorer({ currentUserId }: { currentUserId: string | nu
       .get<ExpenseCategory[]>("/expense-categories?includeArchived=true")
       .then(setCategories)
       .catch(() => {});
-    apiClient
-      .get<{ value: { code?: string } | null }>("/org/settings/currency")
-      .then((res) => setCurrency(res.value?.code ?? null))
-      .catch(() => {});
   }, []);
 
   // Back on the tab after 30 s or more, refresh quietly (D-210).
@@ -158,7 +154,7 @@ export function ExpensesExplorer({ currentUserId }: { currentUserId: string | nu
   }, []);
 
   const today = useMemo(() => new Date(now), [now]);
-  const orgCurrency = currency ?? expenses?.[0]?.currency ?? "USD";
+  const orgCurrency = useOrgCurrency();
   const stats = useMemo(() => (expenses ? expenseStats(expenses, orgCurrency, today, currentUserId, canApprove && !isOwner) : null), [expenses, orgCurrency, today, currentUserId, canApprove, isOwner]);
   const rows = useMemo(() => {
     if (!expenses) return null;

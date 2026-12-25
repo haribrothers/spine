@@ -1350,6 +1350,10 @@
       "count_one": "{{count}} attachment",
       "count_other": "{{count}} attachments"
     },
+    "currency": {
+      "choose": "Choose a currency. Your business's currency couldn't be loaded.",
+      "notLoaded": "Your business's currency couldn't be loaded. Reload the page and try again."
+    },
     "apiErrors": {
       "forbidden": "You don't have permission to do that. If you need to, ask an owner.",
       "sessionExpired": "You've been signed out. Log in again to save this change.",

@@ -31,13 +31,9 @@ import { MENU_ICONS } from "../../../lib/menu-icons";
 import { DocumentBuilderBar, LeaveWithoutSavingDialog } from "../../../components/document-builder-bar";
 import { useT } from "../../../lib/i18n";
 import { fromIsoDate, toIsoDate } from "../../../lib/dates";
+import { currencyOptions } from "../../../lib/currencies";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
-const COMMON_CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "INR", "AED", "SGD", "NZD", "ZAR"];
-
-interface CurrencyLocaleValue {
-  code: string;
-  locale: string;
-}
 
 function toEditableLines(quote: Quote): EditableQuoteLine[] {
   if (!quote.lines?.length) return [];
@@ -140,7 +136,10 @@ export function QuoteBuilder({ quote, leadId }: { quote?: Quote; leadId?: string
   const [title, setTitle] = useState(quote?.title ?? "");
   const [contactId, setContactId] = useState(quote?.contactId ?? "");
   const [lead, setLead] = useState<QuoteLead | null>(null);
-  const [currency, setCurrency] = useState(quote?.currency ?? "USD");
+  // The business's currency until another is chosen.
+  const orgCurrency = useOrgCurrency();
+  const [chosenCurrency, setCurrency] = useState<string | null>(quote?.currency ?? null);
+  const currency = chosenCurrency ?? orgCurrency;
   const [validUntil, setValidUntil] = useState<Date | undefined>(quote?.validUntil ? fromIsoDate(quote.validUntil) : undefined);
   const [notes, setNotes] = useState(quote?.notes ?? "");
   const [terms, setTerms] = useState(quote?.termsAndConditions ?? "");
@@ -185,16 +184,6 @@ export function QuoteBuilder({ quote, leadId }: { quote?: Quote; leadId?: string
   // The link holds while the quote stays with the lead's contact.
   const linkedLead = lead && lead.contactId === contactId ? lead : null;
 
-  useEffect(() => {
-    if (quote || leadId) return; // only pre-fill the org default currency for a brand-new quote (a lead's quote uses the lead's)
-    apiClient
-      .get<{ key: string; value: CurrencyLocaleValue | null }>("/org/settings/currency")
-      .then((res) => {
-        if (res.value?.code) setCurrency(res.value.code);
-      })
-      .catch(() => {});
-  }, [quote]);
-
   // US-QUO-36: a new quote is valid for the business's usual number of days.
   useEffect(() => {
     if (quote) return;
@@ -225,10 +214,7 @@ export function QuoteBuilder({ quote, leadId }: { quote?: Quote; leadId?: string
     return { subtotal, tax, total };
   }, [lines, currency, taxRates, taxGroups]);
 
-  const currencyOptions = useMemo(() => {
-    const codes = COMMON_CURRENCIES.includes(currency) ? COMMON_CURRENCIES : [currency, ...COMMON_CURRENCIES];
-    return codes.map((code) => ({ value: code, label: code }));
-  }, [currency]);
+  const currencies = useMemo(() => currencyOptions(currency, orgCurrency), [currency, orgCurrency]);
 
   function buildPayload(lines: EditableQuoteLine[]) {
     return {
@@ -292,6 +278,10 @@ export function QuoteBuilder({ quote, leadId }: { quote?: Quote; leadId?: string
     setError(null);
     if (!contactId) {
       setError(t("quotes.builder.saveNeedsContact"));
+      return;
+    }
+    if (!currency) {
+      setError(t("common.currency.choose"));
       return;
     }
     if (title.trim().length > QUOTE_TITLE_MAX) {
@@ -364,7 +354,7 @@ export function QuoteBuilder({ quote, leadId }: { quote?: Quote; leadId?: string
           </div>
         </div>
         <FormField label={t("quotes.builder.currency")} required>
-          {(field) => <Combobox id={field.id} options={currencyOptions} value={currency} onValueChange={touch(setCurrency)} />}
+          {(field) => <Combobox id={field.id} options={currencies} value={currency} onValueChange={touch(setCurrency)} />}
         </FormField>
         {pos.active && <PlaceOfSupplyField value={pos.placeOfSupply} onChange={touch(pos.setPlaceOfSupply)} source={pos.source} supplyType={pos.supplyType} exportUnderLut={pos.exportUnderLut} />}
         {linkedLead && (

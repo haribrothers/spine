@@ -33,7 +33,8 @@ import { useToast } from "../../../components/toast-host";
 
 import { SectionLink } from "../../../components/section-link";
 import { toIsoDate } from "../../../lib/dates";
-const COMMON_CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "INR", "AED", "SGD", "NZD", "ZAR"];
+import { currencyOptions } from "../../../lib/currencies";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 /** The 409 the quote-conversion guard sends in "warn" mode (US-QUO-16): what's already been made from the quote. */
 interface ConversionGuardBody {
@@ -64,12 +65,10 @@ export function defaultSiteAddress(addresses: Address[]): string {
 export function NewJobDrawer({
   open,
   onOpenChange,
-  defaultCurrency,
   convertedQuoteIds,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  defaultCurrency: string;
   /** Quotes that already have a job, left out of "Start from an accepted quote". */
   convertedQuoteIds: Set<string>;
 }) {
@@ -81,7 +80,10 @@ export function NewJobDrawer({
   const [name, setName] = useState("");
   const [siteAddress, setSiteAddress] = useState("");
   const [siteFrom, setSiteFrom] = useState<string | null>(null);
-  const [currency, setCurrency] = useState(defaultCurrency);
+  // The business's currency until another is chosen.
+  const orgCurrency = useOrgCurrency();
+  const [chosenCurrency, setCurrency] = useState<string | null>(null);
+  const currency = chosenCurrency ?? orgCurrency;
   const [contractValue, setContractValue] = useState("");
   const [retention, setRetention] = useState("");
   const [startDate, setStartDate] = useState<Date | undefined>();
@@ -101,7 +103,7 @@ export function NewJobDrawer({
     setName("");
     setSiteAddress("");
     setSiteFrom(null);
-    setCurrency(defaultCurrency);
+    setCurrency(null);
     setContractValue("");
     setRetention("");
     setStartDate(undefined);
@@ -111,7 +113,7 @@ export function NewJobDrawer({
     setErrors({});
     setError(null);
     setConflict(null);
-  }, [open, defaultCurrency]);
+  }, [open]);
 
   useEffect(() => {
     if (!open || mode !== "quote" || quotes) return;
@@ -127,7 +129,7 @@ export function NewJobDrawer({
     [acceptedQuotes, t],
   );
   const chosenQuote = acceptedQuotes.find((q) => q.id === quoteId);
-  const currencyOptions = useMemo(() => (COMMON_CURRENCIES.includes(currency) ? COMMON_CURRENCIES : [currency, ...COMMON_CURRENCIES]).map((code) => ({ value: code, label: code })), [currency]);
+  const currencies = useMemo(() => currencyOptions(currency, orgCurrency), [currency, orgCurrency]);
 
   async function chooseContact(id: string) {
     setContactId(id);
@@ -178,6 +180,10 @@ export function NewJobDrawer({
     if (startDate && endDate && endDate < startDate) next.endDate = JOB_END_BEFORE_START;
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
+    if (!currency) {
+      setError(t("common.currency.choose"));
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -306,7 +312,7 @@ export function NewJobDrawer({
                 )}
               </FormField>
               <FormField label={t("jobs.newJob.currency")} required>
-                {(field) => <Combobox id={field.id} options={currencyOptions} value={currency} onValueChange={setCurrency} aria-label={t("jobs.newJob.currency")} />}
+                {(field) => <Combobox id={field.id} options={currencies} value={currency} onValueChange={setCurrency} aria-label={t("jobs.newJob.currency")} />}
               </FormField>
               <FormField label={t("jobs.newJob.contractValue")} errorText={errors.contractValue || undefined}>
                 {(field) => <Input {...field} inputMode="decimal" className="text-right tabular-nums" value={contractValue} onChange={(e) => setContractValue(e.target.value)} placeholder="0.00" />}

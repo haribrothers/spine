@@ -6,6 +6,7 @@ import { cn } from "@spine/ui";
 import { formatMoney } from "../../../lib/money";
 import { useSettingsValue } from "../use-settings-value";
 import { useT } from "../../../lib/i18n";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 /** The page's shape (A4 is 1 : 1.414, Letter 1 : 1.294), drawn 460 px wide so the sample stays readable when scaled to the column. */
 const PAGE: Record<PaperSize, { width: number; height: number }> = { A4: { width: 460, height: 650 }, LETTER: { width: 460, height: 595 } };
@@ -57,9 +58,8 @@ export function DocumentSample(props: DocumentSampleOptions) {
   const t = useT();
   const profile = useSettingsValue<{ name?: string; logoUrl?: string; address?: string }>("business_profile", {});
   const brandingSetting = useSettingsValue<unknown>("branding", {});
-  const currencySetting = useSettingsValue<{ code?: string }>("currency", { code: "USD" });
   const branding = resolveDocumentBranding(brandingSetting.value);
-  const currency = currencySetting.value.code ?? "USD";
+  const currency = useOrgCurrency();
   const page = PAGE[props.paperSize] ?? PAGE.A4;
 
   // Drawn at the page's own size, then scaled to the column.

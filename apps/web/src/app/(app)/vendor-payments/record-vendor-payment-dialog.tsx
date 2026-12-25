@@ -39,6 +39,7 @@ import { ContactPicker } from "./contact-picker";
 import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "./types";
 import { paysSentence, spreadOldestFirst } from "./vendor-payments-state";
 import { toIsoDate } from "../../../lib/dates";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 const METHOD_OPTIONS = (Object.entries(PAYMENT_METHOD_LABELS) as [PaymentMethod, string][]).map(([value, label]) => ({ value, label }));
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -87,7 +88,10 @@ export function RecordVendorPaymentDialog({
   const { confirm, dialog: confirmDialog } = useConfirm();
   const [contactId, setContactId] = useState("");
   const [vendorName, setVendorName] = useState<string | null>(null);
-  const [currency, setCurrency] = useState("USD");
+  // The vendor's bills' currency, or the business's when there are none.
+  const orgCurrency = useOrgCurrency();
+  const [chosenCurrency, setCurrency] = useState<string | null>(null);
+  const currency = chosenCurrency ?? orgCurrency;
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [method, setMethod] = useState<PaymentMethod>("bank_transfer");
   const [reference, setReference] = useState("");
@@ -134,7 +138,7 @@ export function RecordVendorPaymentDialog({
           .sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || a.date.localeCompare(b.date));
         setBills(open);
         if (rows[0]?.contactName) setVendorName(rows[0].contactName);
-        if (open[0]) setCurrency(open[0].currency);
+        setCurrency(open[0]?.currency ?? null);
         const wanted = new Set([...(initialBillIds ?? []), ...(initialBillId ? [initialBillId] : [])]);
         const preset = contactId === initialContactId ? open.filter((b) => wanted.has(b.id)) : [];
         if (preset.length && !prefill) {

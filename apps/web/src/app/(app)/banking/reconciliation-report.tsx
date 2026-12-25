@@ -15,6 +15,7 @@ import { NoAccess } from "../../../components/no-access";
 import { useToast } from "../../../components/toast-host";
 import { formatDay } from "./dates";
 import { sourceHref } from "./register-state";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 /** The sums the page and the PDF state: what's outstanding, split into money in and out, in the account's own sense. */
 export function reconciliationSummary(view: Pick<ReconciliationView, "outstanding" | "moneyAccount">) {
@@ -37,7 +38,7 @@ export function ReconciliationReport({ accountId, reconciliationId }: { accountI
   const router = useRouter();
   const canReconcile = useCapability("banking.reconcile");
   const [view, setView] = useState<ReconciliationView | null>(null);
-  const [currency, setCurrency] = useState("USD");
+  const currency = useOrgCurrency();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -46,12 +47,7 @@ export function ReconciliationReport({ accountId, reconciliationId }: { accountI
 
   const load = useCallback(async () => {
     try {
-      const [rec, settings] = await Promise.all([
-        apiClient.get<ReconciliationView>(`/bank-reconciliations/${reconciliationId}`),
-        apiClient.get<{ value: { code: string } | null }>("/org/settings/currency").catch(() => ({ value: null })),
-      ]);
-      setView(rec);
-      if (settings.value?.code) setCurrency(settings.value.code);
+      setView(await apiClient.get<ReconciliationView>(`/bank-reconciliations/${reconciliationId}`));
     } catch (err) {
       setError(err instanceof Error ? err.message : t("banking.reconcile.loadError"));
     }

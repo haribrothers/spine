@@ -6,9 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle, Dialog, DialogBody, DialogCon
 import type { UnbilledWork } from "@spine/shared";
 import { apiClient } from "../../../../lib/api-client";
 import { formatMoney } from "../../../../lib/money";
-import { useDashboardCurrency } from "../dashboard-currency";
 import { WidgetSkeleton } from "../dashboard-skeleton";
 import { useT } from "../../../../lib/i18n";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 /**
  * US-DASH-24 (D-160) — `DashboardOwnerBooks` › Ready to bill: completed
@@ -20,8 +20,7 @@ export function ReadyToBillCard() {
   const t = useT();
   const [data, setData] = useState<UnbilledWork | null>(null);
   const [failed, setFailed] = useState(false);
-  const orgCurrency = useDashboardCurrency();
-  const currency = orgCurrency ?? "USD";
+  const currency = useOrgCurrency();
   const [jobsOpen, setJobsOpen] = useState(false);
 
   useEffect(() => {
@@ -46,7 +45,7 @@ export function ReadyToBillCard() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {!data || !orgCurrency ? (
+        {!data ? (
           <WidgetSkeleton kind="line" />
         ) : nothing ? (
           <p className="py-6 text-center text-[14px] text-on-surface-muted">{t("dashboard.readyToBill.empty")}</p>

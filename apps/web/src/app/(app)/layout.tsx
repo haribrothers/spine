@@ -2,8 +2,8 @@ import { redirect } from "next/navigation";
 import { AppLayout } from "../../components/app-layout";
 import { getMyMembership } from "../../lib/get-my-membership";
 import { getSession } from "../../lib/get-session";
-import { getOrgLocale } from "../../lib/get-org-locale";
-import { MoneyLocaleProvider } from "../../components/money-locale-provider";
+import { getOrgMoney } from "../../lib/get-org-money";
+import { OrgMoneyProvider } from "../../lib/org-money-context";
 import { OrgThemePreset } from "../../components/org-theme-preset";
 import { getOrgThemePreset } from "../../lib/get-org-theme-preset";
 import { t } from "../../lib/i18n";
@@ -20,11 +20,11 @@ import { t } from "../../lib/i18n";
  * here rather than duplicated in every page.tsx.
  */
 export default async function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
-  const [session, membership, locale, themePreset] = await Promise.all([getSession(), getMyMembership(), getOrgLocale(), getOrgThemePreset()]);
+  const [session, membership, money, themePreset] = await Promise.all([getSession(), getMyMembership(), getOrgMoney(), getOrgThemePreset()]);
   // US-TEAM-24 (D-233): an Owner set this password — they choose their own before anything else.
   if (membership?.mustChangePassword) redirect("/choose-password");
   return (
-    <MoneyLocaleProvider locale={locale}>
+    <OrgMoneyProvider currency={money.currency} locale={money.locale}>
       <OrgThemePreset preset={themePreset} />
       <AppLayout
         role={membership?.role ?? null}
@@ -34,6 +34,6 @@ export default async function AuthenticatedLayout({ children }: { children: Reac
       >
         {children}
       </AppLayout>
-    </MoneyLocaleProvider>
+    </OrgMoneyProvider>
   );
 }

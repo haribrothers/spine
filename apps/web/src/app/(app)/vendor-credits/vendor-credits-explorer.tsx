@@ -37,6 +37,7 @@ import {
 } from "./vendor-credit-state";
 import type { VendorCredit } from "./types";
 import { useSelectMode, PhoneMoreActions } from "../../../lib/phone-bar";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 const ALL = "__all__";
 const STATE_OPTIONS = CREDIT_STATES.map((s) => ({ value: s, label: CREDIT_STATE_LABELS[s] }));
@@ -71,7 +72,6 @@ export function VendorCreditsExplorer() {
   const [credits, setCredits] = useState<VendorCredit[] | null>(null);
   const [contacts, setContacts] = useState<ContactOption[]>([]);
   const [jobs, setJobs] = useState<JobOption[]>([]);
-  const [currency, setCurrency] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<{ title: string; message: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -127,10 +127,6 @@ export function VendorCreditsExplorer() {
       .get<JobOption[]>("/jobs?picker=1")
       .then(setJobs)
       .catch(() => {});
-    apiClient
-      .get<{ value: { code?: string } | null }>("/org/settings/currency")
-      .then((res) => setCurrency(res.value?.code ?? null))
-      .catch(() => {});
   }, []);
 
   // Back on the tab after 30 s or more, refresh quietly (D-210).
@@ -150,7 +146,7 @@ export function VendorCreditsExplorer() {
   }, []);
 
   const today = useMemo(() => new Date(now), [now]);
-  const orgCurrency = currency ?? credits?.[0]?.currency ?? "USD";
+  const orgCurrency = useOrgCurrency();
   const stats = useMemo(() => (credits ? creditStats(credits, orgCurrency, today) : null), [credits, orgCurrency, today]);
   const rows = useMemo(() => {
     if (!credits) return null;

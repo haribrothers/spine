@@ -50,6 +50,7 @@ import type { PayablesBillRow, PayablesReport } from "./types";
 
 import { SectionLink } from "../../../components/section-link";
 import { useSelectMode, PhoneMoreActions } from "../../../lib/phone-bar";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 const ALL_AGES = "__all__";
 
 type Dialog = { kind: "pay"; contactId: string; billIds: string[] } | { kind: "credit"; row: PayablesBillRow } | null;
@@ -174,7 +175,7 @@ export function PayablesExplorer() {
     );
   }
 
-  const currency = report?.bills[0]?.currency ?? "USD";
+  const currency = useOrgCurrency();
   const overdueCount = report ? report.bills.filter((r) => r.bucket !== "current").length : 0;
   const ageQuery = state.age ? `?age=${encodeURIComponent(state.age)}` : "";
   const search = (

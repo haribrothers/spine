@@ -17,7 +17,7 @@ import {
   type TaxSummaryReport,
   type TrialBalanceReport,
 } from "./types";
-import { formatMoney, orgLocaleTag } from "../../../lib/money";
+import { formatMoney, orgLocaleTag, moneyAxisFormat } from "../../../lib/money";
 import { useCapability } from "../../../lib/capabilities-context";
 import { useMyRole } from "../../../lib/role-context";
 import {
@@ -37,7 +37,7 @@ import { ReportExportMenu } from "../../../components/report-export-menu";
 import { AlertTriangle, OctagonAlert } from "lucide-react";
 import { TaxPaymentDialog, TaxPaymentsList } from "./tax-payment-dialog";
 import { useToast } from "../../../components/toast-host";
-import { ReportTabs, useCurrency } from "./analysis-shared";
+import { ReportTabs } from "./analysis-shared";
 import { asOfSummary, filterSummary, marginText, RangeFilters, rangeSummary, ReportChart, ReportFootnote, ReportKpis, STATEMENT_TABS, useReport } from "./report-kit";
 import { useReportDetail } from "./report-shell";
 import { JOB_STATUS_LABELS, type Job } from "../jobs/types";
@@ -47,6 +47,7 @@ import { SectionLink } from "../../../components/section-link";
 import { useIsPhone } from "../../../lib/use-is-phone";
 import { t, useT } from "../../../lib/i18n";
 import { fromIsoDate, toIsoDate } from "../../../lib/dates";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 /** "▲ 11.6% vs previous period" for a card; words and an arrow, not colour alone. */
 function cardTrend(current: string, previous: string, against: string): { direction: "up" | "down" | "neutral"; label: string } {
   const pct = changePercent(BigInt(current), BigInt(previous));
@@ -123,7 +124,7 @@ function monthsIn(from: Date, to: Date): number {
 function MonthlyChart({ comparison, currency }: { comparison: ProfitAndLossComparison; currency: string }) {
   const t = useT();
   const money = (v: string) => formatMoney(v, currency);
-  const compact = new Intl.NumberFormat(orgLocaleTag(), { style: "currency", currency, notation: "compact", maximumFractionDigits: 0 });
+  const compact = moneyAxisFormat(currency);
   const rows = comparison.columns.map((c, i) => ({ key: c.from, label: c.label, income: Number(comparison.totalIncome[i] ?? 0), expenses: Number(comparison.totalExpenses[i] ?? 0), net: comparison.netProfit[i] ?? "0" }));
   return (
     <ReportChart title={t("reports.explorer.monthlyChart.title")} data-testid="pl-chart">
@@ -156,7 +157,7 @@ function MonthlyChart({ comparison, currency }: { comparison: ProfitAndLossCompa
 export function ProfitAndLossTab() {
   const t = useT();
   const canDrill = useCanDrill();
-  const currency = useCurrency();
+  const currency = useOrgCurrency();
   const [from, setFrom] = useState<Date>(startOfYear());
   const [to, setTo] = useState<Date>(endOfToday());
   const [drilldown, setDrilldown] = useState<Drill | null>(null);
@@ -317,7 +318,7 @@ function CashBasisNotes({ report }: { report: ProfitAndLossReport }) {
 export function BalanceSheetTab() {
   const t = useT();
   const canDrill = useCanDrill();
-  const currency = useCurrency();
+  const currency = useOrgCurrency();
   const [asOf, setAsOf] = useState<Date>(endOfToday());
   const [drilldown, setDrilldown] = useState<Drill | null>(null);
   const [compare, setCompare] = useState<"none" | "previous_year_end">("none");
@@ -430,12 +431,12 @@ export function JobProfitabilityTab() {
   const url = `/reports/job-profitability?status=${status}`;
   const { data: report, error, loading } = useReport<JobProfitabilityReport>(url, NO_REPORT_ACCESS);
 
-  const currency = report?.jobs[0]?.currency ?? "USD";
+  const currency = useOrgCurrency();
   const money = (minor: string | bigint | null) => (minor === null ? "—" : formatMoney(BigInt(minor), currency));
   const sum = (pick: (j: JobProfitabilityRow) => string) => (report?.jobs ?? []).reduce((s, j) => s + BigInt(pick(j)), 0n);
   const totals = { contract: sum((j) => j.contractValueAmount), billed: sum((j) => j.billedToDate), revenue: sum((j) => j.revenue), cost: sum((j) => j.cost), margin: sum((j) => j.margin) };
   const charted = report ? [...report.jobs].sort((a, b) => (BigInt(b.contractValueAmount) > BigInt(a.contractValueAmount) ? 1 : -1)).slice(0, CHART_JOBS) : [];
-  const compact = new Intl.NumberFormat(orgLocaleTag(), { style: "currency", currency, notation: "compact", maximumFractionDigits: 0 });
+  const compact = moneyAxisFormat(currency);
   const pct = (part: bigint, whole: bigint) => (whole === 0n ? "—" : `${(part * 100n) / whole}%`);
 
   const columns: TableColumn<JobProfitabilityRow>[] = [
@@ -677,7 +678,7 @@ type TrialBalanceLine = TrialBalanceReport["lines"][number];
 export function TrialBalanceTab() {
   const t = useT();
   const canDrill = useCanDrill();
-  const currency = useCurrency();
+  const currency = useOrgCurrency();
   const [asOf, setAsOf] = useState<Date>(endOfToday());
   const [hideZero, setHideZero] = useState(true);
   const [drilldown, setDrilldown] = useState<Drill | null>(null);
@@ -800,7 +801,7 @@ export function TaxSummaryTab() {
   const t = useT();
   // Recording tax payments stays Owner-only (US-TAX-08); reading the summary is "View financial statements" (US-RPT-36).
   const isOwner = useMyRole() === "owner";
-  const currency = useCurrency();
+  const currency = useOrgCurrency();
   // US-DASH-25 — the dashboard's tax card opens this for its period (?from=&to=).
   const searchParams = useSearchParams();
   const fromParam = searchParams.get("from");

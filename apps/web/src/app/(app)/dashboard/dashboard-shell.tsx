@@ -31,7 +31,6 @@ import { apiClient } from "../../../lib/api-client";
 import { useT } from "../../../lib/i18n";
 import { KpiRow } from "./kpi-row";
 import { BasisSwitch, DashboardBasisProvider } from "./dashboard-basis";
-import { DashboardCurrencyProvider } from "./dashboard-currency";
 import { DashboardSkeleton } from "./dashboard-skeleton";
 import { ROW_UNIT, useFitsWindow, useRowSpan, useWidePlus } from "./dashboard-layout";
 import { SetupChecklist } from "./setup-checklist";
@@ -342,7 +341,6 @@ export function DashboardShell({
 
   return (
     <DashboardBasisProvider>
-      <DashboardCurrencyProvider>
       <div className="flex flex-col gap-6">
         <AppShellHeader
           className="mb-0"
@@ -489,7 +487,6 @@ export function DashboardShell({
           )}
         </div>
       </div>
-      </DashboardCurrencyProvider>
     </DashboardBasisProvider>
   );
 }

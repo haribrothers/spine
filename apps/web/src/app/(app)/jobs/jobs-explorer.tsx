@@ -20,6 +20,7 @@ import { NewJobDrawer } from "./new-job-drawer";
 import { JOB_STATUS_LABELS, type Job, type JobStatus } from "./types";
 
 import { useCanOpen } from "../../../components/section-link";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 const STATUS_OPTIONS = Object.entries(JOB_STATUS_LABELS).map(([value, label]) => ({ value, label }));
 
 const ALL_CONTACTS = "__all__";
@@ -44,7 +45,6 @@ export function JobsExplorer() {
   const searchParams = useSearchParams();
   const [state, setState] = useState<JobsListState>(() => parseJobsState(new URLSearchParams(searchParams.toString())));
   const [jobs, setJobs] = useState<Job[] | null>(null);
-  const [currency, setCurrency] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshFailed, setRefreshFailed] = useState(false);
@@ -83,10 +83,6 @@ export function JobsExplorer() {
 
   useEffect(() => {
     void load("first");
-    apiClient
-      .get<{ value: { code?: string } | null }>("/org/settings/currency")
-      .then((res) => setCurrency(res.value?.code ?? null))
-      .catch(() => {});
   }, [load]);
 
   // Back on the tab after 30 s or more, refresh quietly (D-210).
@@ -106,7 +102,7 @@ export function JobsExplorer() {
   }, []);
 
   const today = useMemo(() => new Date(now), [now]);
-  const orgCurrency = currency ?? jobs?.[0]?.currency ?? "USD";
+  const orgCurrency = useOrgCurrency();
   // Field users get no money (US-JOB-19), so no money cards.
   const withMoney = Boolean(jobs?.some((j) => j.contractValueAmount !== undefined));
   const stats = useMemo(() => (jobs ? jobStats(jobs, orgCurrency, canSeeBudget) : null), [jobs, orgCurrency, canSeeBudget]);
@@ -304,7 +300,7 @@ export function JobsExplorer() {
         <JobsTable jobs={rows} now={today} sort={state.sort} onSortChange={(sort) => update({ sort })} page={state.page} onPageChange={(page) => update({ page })} toolbarStart={isPhone ? <span /> : search} />
       )}
 
-      {canCreate && <NewJobDrawer open={newOpen} onOpenChange={setNewOpen} defaultCurrency={orgCurrency} convertedQuoteIds={convertedQuoteIds} />}
+      {canCreate && <NewJobDrawer open={newOpen} onOpenChange={setNewOpen} convertedQuoteIds={convertedQuoteIds} />}
     </div>
   );
 }

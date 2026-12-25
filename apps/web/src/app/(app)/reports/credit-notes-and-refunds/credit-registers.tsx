@@ -8,9 +8,10 @@ import { ReportToolbar } from "../../../../components/report-toolbar";
 import { type CreditRegisterReport, type CreditRegisterRow } from "@spine/shared";
 import { formatMoney } from "../../../../lib/money";
 import { ReportExportMenu } from "../../../../components/report-export-menu";
-import { day, iso, quarterStart, ReportTabs, useCurrency } from "../analysis-shared";
+import { day, iso, quarterStart, ReportTabs } from "../analysis-shared";
 import { RangeFilters, rangeSummary, ReportFootnote, ReportKpis, useReport } from "../report-kit";
 import { t, useT } from "../../../../lib/i18n";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 const TABS = [
   { value: "customer", label: t("reports.credits.tabCustomer"), href: "/reports/credit-notes-and-refunds" },
@@ -24,7 +25,7 @@ const TABS = [
  */
 export function CreditRegisters({ tab }: { tab: "customer" | "vendor" }) {
   const t = useT();
-  const currency = useCurrency();
+  const currency = useOrgCurrency();
   const [from, setFrom] = useState<Date>(quarterStart);
   const [to, setTo] = useState<Date>(() => new Date());
   const [search, setSearch] = useState("");

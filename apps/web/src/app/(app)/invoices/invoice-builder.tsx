@@ -38,15 +38,11 @@ import { blankLine, computeLinePreview, QuoteLineEditor, type EditableQuoteLine 
 import type { Invoice, InvoiceType, TaxGroupOption, TaxRateOption } from "./types";
 import { useT } from "../../../lib/i18n";
 import { fromIsoDate, toIsoDate } from "../../../lib/dates";
+import { currencyOptions } from "../../../lib/currencies";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
-const COMMON_CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "INR", "AED", "SGD", "NZD", "ZAR"];
 
 /** US-INV-33 — the due-date quick picks, in days after the issue date (0 is on receipt). */
-
-interface CurrencyLocaleValue {
-  code: string;
-  locale: string;
-}
 
 function toEditableLines(invoice: Invoice): EditableQuoteLine[] {
   if (!invoice.lines?.length) return [];
@@ -90,7 +86,10 @@ export function InvoiceBuilder({ invoice }: { invoice?: Invoice }) {
   const { dirty, touch, interactionProps, markSaved, leaveTo, setLeaveTo, leave } = useUnsavedGuard("invoiceBuilderGuard");
   const [contactId, setContactId] = useState(invoice?.contactId ?? "");
   const [type, setType] = useState<InvoiceType>(invoice?.type ?? "standard");
-  const [currency, setCurrency] = useState(invoice?.currency ?? "USD");
+  // The business's currency until another is chosen.
+  const orgCurrency = useOrgCurrency();
+  const [chosenCurrency, setCurrency] = useState<string | null>(invoice?.currency ?? null);
+  const currency = chosenCurrency ?? orgCurrency;
   const [issueDate, setIssueDate] = useState<Date | undefined>(invoice?.issueDate ? fromIsoDate(invoice.issueDate) : undefined);
   const [dueDate, setDueDate] = useState<Date | undefined>(invoice?.dueDate ? fromIsoDate(invoice.dueDate) : undefined);
   const [dueDays, setDueDays] = useState(DEFAULT_INVOICE_DUE_DAYS);
@@ -109,16 +108,6 @@ export function InvoiceBuilder({ invoice }: { invoice?: Invoice }) {
   const showToast = useToast();
   // US-INV-35: a duplicate opens here with ?duplicated=INV-0012 — dated today, due on the terms, and says where it came from.
   const duplicatedFrom = useRef(useSearchParams().get("duplicated"));
-
-  useEffect(() => {
-    if (invoice) return; // only pre-fill the org default currency for a brand-new invoice
-    apiClient
-      .get<{ key: string; value: CurrencyLocaleValue | null }>("/org/settings/currency")
-      .then((res) => {
-        if (res.value?.code) setCurrency(res.value.code);
-      })
-      .catch(() => {});
-  }, [invoice]);
 
   // US-INV-33: the business's payment terms; a new invoice starts due that many days after today.
   useEffect(() => {
@@ -161,10 +150,7 @@ export function InvoiceBuilder({ invoice }: { invoice?: Invoice }) {
     return { subtotal, tax, total };
   }, [lines, currency, taxRates, taxGroups]);
 
-  const currencyOptions = useMemo(() => {
-    const codes = COMMON_CURRENCIES.includes(currency) ? COMMON_CURRENCIES : [currency, ...COMMON_CURRENCIES];
-    return codes.map((code) => ({ value: code, label: code }));
-  }, [currency]);
+  const currencies = useMemo(() => currencyOptions(currency, orgCurrency), [currency, orgCurrency]);
 
   function buildPayload(rows: EditableQuoteLine[]) {
     return {
@@ -226,6 +212,10 @@ export function InvoiceBuilder({ invoice }: { invoice?: Invoice }) {
       setError(t("invoices.builder.saveNeedsContact"));
       return;
     }
+    if (!currency) {
+      setError(t("common.currency.choose"));
+      return;
+    }
     setSaving(true);
     try {
       // US-CAT-06: one-off lines marked "Also save to catalogue" become items first, so the invoice links to them.
@@ -277,7 +267,7 @@ export function InvoiceBuilder({ invoice }: { invoice?: Invoice }) {
           )}
         </FormField>
         <FormField label={t("invoices.builder.currency")} required>
-          {(field) => <Combobox id={field.id} options={currencyOptions} value={currency} onValueChange={touch(setCurrency)} aria-label={t("invoices.builder.currency")} />}
+          {(field) => <Combobox id={field.id} options={currencies} value={currency} onValueChange={touch(setCurrency)} aria-label={t("invoices.builder.currency")} />}
         </FormField>
         {pos.active ? (
           <PlaceOfSupplyField value={pos.placeOfSupply} onChange={touch(pos.setPlaceOfSupply)} source={pos.source} supplyType={pos.supplyType} exportUnderLut={pos.exportUnderLut} />

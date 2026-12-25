@@ -23,11 +23,11 @@ import {
 import { apiClient } from "../../../../lib/api-client";
 import { useCapability } from "../../../../lib/capabilities-context";
 import { formatMoney } from "../../../../lib/money";
-import { useDashboardCurrency } from "../dashboard-currency";
 import { WidgetSkeleton } from "../dashboard-skeleton";
 import { useMyRole } from "../../../../lib/role-context";
 import { DrilldownDialog } from "../../reports/reports-explorer";
 import { useT } from "../../../../lib/i18n";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 /**
  * US-DASH-22 (D-160) — `DashboardOwnerBooks` › Top expenses: the five
@@ -41,8 +41,7 @@ export function TopExpensesCard() {
   const [period, setPeriod] = useState<TopExpensePeriod>("quarter");
   const [data, setData] = useState<TopExpenses | null>(null);
   const [failed, setFailed] = useState(false);
-  const orgCurrency = useDashboardCurrency();
-  const currency = orgCurrency ?? "USD";
+  const currency = useOrgCurrency();
   const [drill, setDrill] = useState<{
     accountId: string;
     code: string;
@@ -121,7 +120,7 @@ export function TopExpensesCard() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {!data || !orgCurrency ? (
+        {!data ? (
           <WidgetSkeleton kind="bars" rows={4} />
         ) : bars.length === 0 ? (
           <p className="py-6 text-center text-[14px] text-on-surface-muted">

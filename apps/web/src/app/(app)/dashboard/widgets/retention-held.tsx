@@ -6,9 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@spine/ui";
 import type { RetentionHeld } from "@spine/shared";
 import { apiClient } from "../../../../lib/api-client";
 import { formatMoney } from "../../../../lib/money";
-import { useDashboardCurrency } from "../dashboard-currency";
 import { WidgetSkeleton } from "../dashboard-skeleton";
 import { useT } from "../../../../lib/i18n";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 /**
  * US-DASH-20 — retention held: the balance of 1150 Retention Receivable,
@@ -19,8 +19,7 @@ import { useT } from "../../../../lib/i18n";
 export function RetentionHeldCard() {
   const t = useT();
   const [data, setData] = useState<RetentionHeld | null>(null);
-  const orgCurrency = useDashboardCurrency();
-  const currency = orgCurrency ?? "USD";
+  const currency = useOrgCurrency();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -54,7 +53,7 @@ export function RetentionHeldCard() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {!data || !orgCurrency ? (
+        {!data ? (
           <WidgetSkeleton kind="figure" rows={2} />
         ) : (
           <div className="flex flex-col gap-2">

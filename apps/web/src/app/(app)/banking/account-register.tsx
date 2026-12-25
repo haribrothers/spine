@@ -62,6 +62,7 @@ import { TransferDialog } from "./transfer-dialog";
 import { RegisterEntryDrawer, type DrawerEntry } from "./register-entry-drawer";
 import { REGISTER_RANGES, REGISTER_RANGE_LABELS, opensDrawer, parseRegisterState, rangeDates, registerQuery, sourceHref, type RegisterRange, type RegisterState } from "./register-state";
 import { useLoadFailure } from "../../../lib/use-load-failure";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 const TABLE_COLUMNS = [
   { key: "date", header: t("banking.register.colDate"), width: "w-24" },
@@ -92,7 +93,7 @@ export function AccountRegisterView({ accountId }: { accountId: string }) {
   const [state, setState] = useState<RegisterState>(() => parseRegisterState(new URLSearchParams(searchParams.toString())));
   const [register, setRegister] = useState<Register | null>(null);
   const [accounts, setAccounts] = useState<MoneyAccount[]>([]);
-  const [currency, setCurrency] = useState("USD");
+  const currency = useOrgCurrency();
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
@@ -142,10 +143,6 @@ export function AccountRegisterView({ accountId }: { accountId: string }) {
   }, [load]);
 
   useEffect(() => {
-    apiClient
-      .get<{ value: { code: string } | null }>("/org/settings/currency")
-      .then((res) => setCurrency(res.value?.code ?? "USD"))
-      .catch(() => {});
     apiClient.get<MoneyAccount[]>("/money-accounts").then(setAccounts).catch(() => {});
   }, []);
 

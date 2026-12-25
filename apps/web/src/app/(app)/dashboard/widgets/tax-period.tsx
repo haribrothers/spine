@@ -6,10 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@spine/ui";
 import type { TaxPeriod } from "@spine/shared";
 import { apiClient } from "../../../../lib/api-client";
 import { formatMoney } from "../../../../lib/money";
-import { useDashboardCurrency } from "../dashboard-currency";
 import { WidgetSkeleton } from "../dashboard-skeleton";
 import { FigureTrio } from "./figure-trio";
 import { useT } from "../../../../lib/i18n";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 /**
  * US-DASH-25 (D-160) — `DashboardOwnerBooks` › Tax this period: tax
@@ -22,8 +22,7 @@ export function TaxPeriodCard() {
   const t = useT();
   const [data, setData] = useState<TaxPeriod | null>(null);
   const [failed, setFailed] = useState(false);
-  const orgCurrency = useDashboardCurrency();
-  const currency = orgCurrency ?? "USD";
+  const currency = useOrgCurrency();
 
   useEffect(() => {
     apiClient
@@ -47,7 +46,7 @@ export function TaxPeriodCard() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {!data || !orgCurrency ? (
+        {!data ? (
           <WidgetSkeleton kind="figures" />
         ) : (
           <Link href={href} className="flex flex-col gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label={t("dashboard.taxPeriod.ariaLabel", { label: data.label, net: money(data.net) })}>

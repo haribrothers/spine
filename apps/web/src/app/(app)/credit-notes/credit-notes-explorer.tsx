@@ -33,6 +33,7 @@ import type { CreditNoteRow } from "./types";
 import { useT } from "../../../lib/i18n";
 import { PhoneMoreActions } from "../../../lib/phone-bar";
 import { useIsPhone } from "../../../lib/use-is-phone";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 const WHERE_OPTIONS = (Object.keys(WHERE_LABELS) as WhereItWent[]).map((value) => ({ value, label: WHERE_LABELS[value] }));
 const ALL_CONTACTS = "__all__";
@@ -56,7 +57,6 @@ export function CreditNotesExplorer() {
   const [state, setState] = useState<CreditNotesListState>(() => parseCreditNotesState(new URLSearchParams(searchParams.toString())));
   const [notes, setNotes] = useState<CreditNoteRow[] | null>(null);
   const [refunds, setRefunds] = useState<CustomerRefund[] | null>(null);
-  const [currency, setCurrency] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshFailed, setRefreshFailed] = useState(false);
@@ -99,10 +99,6 @@ export function CreditNotesExplorer() {
 
   useEffect(() => {
     void load("first");
-    apiClient
-      .get<{ value: { code?: string } | null }>("/org/settings/currency")
-      .then((res) => setCurrency(res.value?.code ?? null))
-      .catch(() => {});
   }, [load]);
 
   // Back on the tab after 30 s or more, refresh quietly (D-210).
@@ -122,7 +118,7 @@ export function CreditNotesExplorer() {
   }, []);
 
   const today = useMemo(() => new Date(now), [now]);
-  const orgCurrency = currency ?? notes?.[0]?.currency ?? "USD";
+  const orgCurrency = useOrgCurrency();
   const stats = useMemo(() => (notes ? creditNoteStats(notes, orgCurrency, today) : null), [notes, orgCurrency, today]);
   const refunded = useMemo(() => (refunds ? refundedThisMonth(refunds, orgCurrency, today) : null), [refunds, orgCurrency, today]);
   const rows = useMemo(() => (notes ? filterCreditNotes(notes, state) : null), [notes, state]);

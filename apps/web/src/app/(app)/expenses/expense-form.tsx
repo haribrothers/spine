@@ -51,6 +51,8 @@ import { useAiStatus } from "../../../lib/use-ai-status";
 import { planExpenseFill, receiptTaxNote, type ExpenseField, type ExpenseValues } from "./expense-ai-fill";
 import { useT } from "../../../lib/i18n";
 import { fromIsoDate, toIsoDate } from "../../../lib/dates";
+import { currencyOptions } from "../../../lib/currencies";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 const NO_JOB = "__none__";
 const NO_TAX = "";
@@ -59,7 +61,6 @@ const NO_TAX = "";
 export function possessive(name: string): string {
   return /s$/i.test(name) ? `${name}’` : `${name}’s`;
 }
-const COMMON_CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "INR", "AED", "SGD", "NZD", "ZAR"];
 
 const PAID_BY_OPTIONS: { value: ExpensePaidBy; label: string }[] = (
   Object.entries(EXPENSE_PAID_BY_LABELS) as [ExpensePaidBy, string][]
@@ -103,7 +104,10 @@ export function ExpenseForm({
   const [categoryId, setCategoryId] = useState("");
   const [jobId, setJobId] = useState(NO_JOB);
   const [date, setDate] = useState<Date | undefined>(new Date());
-  const [currency, setCurrency] = useState("USD");
+  // The business's currency until another is chosen.
+  const orgCurrency = useOrgCurrency();
+  const [chosenCurrency, setCurrency] = useState<string | null>(null);
+  const currency = chosenCurrency ?? orgCurrency;
   const [amount, setAmount] = useState<bigint>(0n);
   const [taxRateSelection, setTaxRateSelection] = useState(NO_TAX);
   const [taxAmount, setTaxAmount] = useState<bigint>(0n);
@@ -172,7 +176,7 @@ export function ExpenseForm({
     setCategoryId(expense?.categoryId ?? "");
     setJobId(expense?.jobId ?? NO_JOB);
     setDate(expense?.date ? fromIsoDate(expense.date) : new Date());
-    setCurrency(expense?.currency ?? "USD");
+    setCurrency(expense?.currency ?? null);
     setAmount(expense ? BigInt(expense.amount) : 0n);
     setTaxRateSelection(expense?.taxRateId ?? NO_TAX);
     setTaxAmount(expense ? BigInt(expense.taxAmount) : 0n);
@@ -238,16 +242,6 @@ export function ExpenseForm({
     if (entryMode === "labour" && labourCategory && !categoryId && !expense) setCategoryId(labourCategory.id);
   }, [entryMode, labourCategory, categoryId, expense]);
 
-  useEffect(() => {
-    if (expense) return; // only pre-fill the org default currency for a brand-new expense
-    apiClient
-      .get<{ value: { code: string } | null }>("/org/settings/currency")
-      .then((res) => {
-        if (res.value?.code) setCurrency(res.value.code);
-      })
-      .catch(() => {});
-  }, [expense]);
-
   // US-PUR-48: each category says what it's for, under its name, and search looks at both.
   const categoryOptions = useMemo(
     () => categories.filter((c) => !c.archivedAt).map((c) => ({ value: c.id, label: c.name, description: c.description })),
@@ -273,7 +267,7 @@ export function ExpenseForm({
     () => [{ value: NO_JOB, label: t("expenses.form.noJob") }, ...jobs.map((j) => ({ value: j.id, label: j.name }))],
     [jobs, t],
   );
-  const currencyOptions = useMemo(() => (COMMON_CURRENCIES.includes(currency) ? COMMON_CURRENCIES : [currency, ...COMMON_CURRENCIES]).map((c) => ({ value: c, label: c })), [currency]);
+  const currencies = useMemo(() => currencyOptions(currency, orgCurrency), [currency, orgCurrency]);
   const total = entryMode === "labour" ? rowsTotal(labourRows) : amount;
   const chosenRate = taxRates.find((r) => r.id === taxRateSelection) ?? null;
 
@@ -403,6 +397,10 @@ export function ExpenseForm({
 
   async function handleSubmit(addAnother = false) {
     setError(null);
+    if (!currency) {
+      setError(t("common.currency.choose"));
+      return;
+    }
     if (!categoryId) {
       setError(t("expenses.form.selectCategoryFirst"));
       return;
@@ -702,7 +700,7 @@ export function ExpenseForm({
                 {(field) => (
                   <Combobox
                     id={field.id}
-                    options={currencyOptions}
+                    options={currencies}
                     value={currency}
                     onValueChange={(v) => {
                       markMine("currency");

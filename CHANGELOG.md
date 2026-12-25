@@ -13,6 +13,14 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-26 — Fix: new records start in the business's currency
+
+- **What was wrong:** a new expense started in USD whatever the currency in Settings, because opening the form reset it to a fixed default. A lead added on a contact's page always did, and a quote made from that lead took it over. The other forms fell back to USD without saying so when the setting was slow or couldn't be read.
+- **Fix:** the business's currency is read once, with the page, and every form and total uses it (`useOrgCurrency` in `apps/web/src/lib/org-money-context.tsx`). If it can't be read, a form asks for a currency instead of saving in USD, and amounts show without a symbol.
+- **Also:** Job profitability with no jobs, and the notes about draft bills on Payables and retention on Receivables, no longer show $, pages already open follow a change in Settings, ₹ no longer appears as $ while a page loads, and the invoice reminder's sample email is in the business's currency. A currency picker always offers the business's currency, common or not.
+- Records already saved in USD aren't changed. Expenses in another currency are left out of the Expenses page's totals, so check recent ones.
+- **Tests:** `org-currency.test.tsx`, and `business-currency.spec.ts` with a business in INR. QA section 298.
+
 ### 2026-12-25 — Fix: editing a job's milestones no longer removes the ones not yet billed
 
 - **What was wrong:** saving Edit milestones deleted every pending milestone and then tried to update the deleted rows, so the milestones already there disappeared and only new ones were kept. The activity still said "Milestones set".

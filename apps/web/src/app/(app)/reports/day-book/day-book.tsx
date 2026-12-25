@@ -8,10 +8,11 @@ import { ReportToolbar } from "../../../../components/report-toolbar";
 import { LEDGER_SOURCE_KINDS, type DayBookEntry, type DayBookReport } from "@spine/shared";
 import { formatMoney } from "../../../../lib/money";
 import { ReportExportMenu } from "../../../../components/report-export-menu";
-import { day, iso, ReportTabs, useCurrency } from "../analysis-shared";
+import { day, iso, ReportTabs } from "../analysis-shared";
 import { filterSummary, RangeFilters, rangeSummary, ReportKpis, useReport } from "../report-kit";
 import { LEDGER_TABS } from "../general-ledger/general-ledger";
 import { useT } from "../../../../lib/i18n";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 const searchText = (e: DayBookEntry) => `${e.label} ${e.contact?.name ?? ""} ${e.narration ?? ""} ${e.lines.map((l) => `${l.account.code} ${l.account.name}`).join(" ")}`.toLowerCase();
 
@@ -22,7 +23,7 @@ const searchText = (e: DayBookEntry) => `${e.label} ${e.contact?.name ?? ""} ${e
  */
 export function DayBook() {
   const t = useT();
-  const currency = useCurrency();
+  const currency = useOrgCurrency();
   const [from, setFrom] = useState<Date>(() => new Date());
   const [to, setTo] = useState<Date>(() => new Date());
   const [sourceType, setSourceType] = useState("all");

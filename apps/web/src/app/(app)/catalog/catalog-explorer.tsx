@@ -59,6 +59,7 @@ import { ActionError } from "../../../components/action-error";
 import { t as translate, useT } from "../../../lib/i18n";
 import { useIsPhone } from "../../../lib/use-is-phone";
 import { useSelectMode, PhoneMoreActions } from "../../../lib/phone-bar";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 const STATUS_OPTIONS = [
   { value: "active", label: translate("catalog.common.active") },
@@ -96,7 +97,6 @@ export function CatalogExplorer({
   const [groups, setGroups] = useState<TaxGroupOption[]>([]);
   const [accounts, setAccounts] = useState<AccountsByType | null>(null);
   const [gst, setGst] = useState(false);
-  const [orgCurrency, setOrgCurrency] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<{ title: string; message: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -155,10 +155,6 @@ export function CatalogExplorer({
       .get<TaxProfile>("/org/tax/profile")
       .then((profile) => setGst(profile.country === "IN"))
       .catch(() => {});
-    apiClient
-      .get<{ value: { code?: string } | null }>("/org/settings/currency")
-      .then((res) => setOrgCurrency(res.value?.code ?? null))
-      .catch(() => {});
   }, [load]);
 
   // Back on the tab after 30 s or more, refresh quietly (D-210).
@@ -188,7 +184,7 @@ export function CatalogExplorer({
   const groupMap = useMemo(() => new Map(groups.map((g) => [g.id, g])), [groups]);
   const accountMap = useMemo(() => new Map<string, Account>(Object.values(accounts ?? {}).flat().map((a) => [a.id, a])), [accounts]);
   const selectedItems = useMemo(() => (all ?? []).filter((item) => selected.has(item.id)), [all, selected]);
-  const currency = orgCurrency ?? all?.[0]?.defaultPriceCurrency ?? "USD";
+  const currency = useOrgCurrency();
 
   function openCreate() {
     setEditingItem(undefined);

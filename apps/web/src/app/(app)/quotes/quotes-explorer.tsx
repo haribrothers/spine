@@ -48,6 +48,7 @@ import { ActionError } from "../../../components/action-error";
 import { t as translate, useT } from "../../../lib/i18n";
 import { PhoneMoreActions } from "../../../lib/phone-bar";
 import { useIsPhone } from "../../../lib/use-is-phone";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 const STATUS_OPTIONS = [
   { value: "draft", label: translate("quotes.status.draft") },
@@ -76,7 +77,6 @@ export function QuotesExplorer() {
   const searchParams = useSearchParams();
   const [state, setState] = useState<QuotesListState>(() => parseQuotesState(new URLSearchParams(searchParams.toString())));
   const [quotes, setQuotes] = useState<Quote[] | null>(null);
-  const [currency, setCurrency] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<{ title: string; message: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -116,10 +116,6 @@ export function QuotesExplorer() {
 
   useEffect(() => {
     void load("first");
-    apiClient
-      .get<{ value: { code?: string } | null }>("/org/settings/currency")
-      .then((res) => setCurrency(res.value?.code ?? null))
-      .catch(() => {});
   }, [load]);
 
   // Back on the tab after 30 s or more, refresh quietly (D-210).
@@ -139,7 +135,7 @@ export function QuotesExplorer() {
   }, []);
 
   const today = useMemo(() => new Date(now), [now]);
-  const orgCurrency = currency ?? quotes?.[0]?.currency ?? "USD";
+  const orgCurrency = useOrgCurrency();
   const stats = useMemo(() => (quotes ? quoteStats(quotes, orgCurrency, today) : null), [quotes, orgCurrency, today]);
   const rows = useMemo(() => (quotes ? filterQuotes(quotes, state, today) : null), [quotes, state, today]);
   const contactOptions = useMemo(() => [{ value: ALL_CONTACTS, label: t("quotes.explorer.allContacts") }, ...quoteContacts(quotes ?? [])], [quotes, t]);

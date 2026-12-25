@@ -38,6 +38,7 @@ import { AiField } from "./ai-suggested-tag";
 
 import { SectionLink } from "./section-link";
 import { t, useT } from "../lib/i18n";
+import { useOrgCurrency } from "../lib/org-money-context";
 const METHOD_OPTIONS = (Object.entries(PAYMENT_METHOD_LABELS) as [PaymentMethod, string][]).map(([value, label]) => ({ value, label }));
 const DAY_MS = 86_400_000;
 
@@ -139,7 +140,10 @@ export function RecordPaymentDialog({
   const [contactId, setContactId] = useState(presetContactId ?? "");
   const [contactName, setContactName] = useState<string | null>(presetContactName ?? null);
   const [contactEmail, setContactEmail] = useState<string | null>(null);
-  const [currency, setCurrency] = useState("USD");
+  // The customer's invoices' currency, or the business's when there are none.
+  const orgCurrency = useOrgCurrency();
+  const [chosenCurrency, setCurrency] = useState<string | null>(null);
+  const currency = chosenCurrency ?? orgCurrency;
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [method, setMethod] = useState<PaymentMethod>("bank_transfer");
   const [reference, setReference] = useState("");
@@ -153,7 +157,6 @@ export function RecordPaymentDialog({
   const [duplicates, setDuplicates] = useState<PossibleDuplicatePayment[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const orgCurrency = useRef("USD");
   // The latest amount and whether it was typed, for the invoices' loader (which outlives a render).
   const current = useRef({ amount: 0n, typed: false });
   current.current = { amount, typed };
@@ -172,12 +175,7 @@ export function RecordPaymentDialog({
     setSendReceipt(true);
     setDuplicates([]);
     setError(null);
-    apiClient
-      .get<{ value: { code?: string } | null }>("/org/settings/currency")
-      .then((res) => {
-        orgCurrency.current = res.value?.code ?? "USD";
-      })
-      .catch(() => {});
+    setCurrency(null);
   }, [open, prefill, presetContactId, presetContactName]);
 
   // The customer's open invoices, their email and currency.
@@ -204,7 +202,7 @@ export function RecordPaymentDialog({
           .map((r) => ({ id: r.id, number: r.number, balance: BigInt(r.balanceDue), dueDate: r.dueDate ? r.dueDate.slice(0, 10) : null, type: r.type }))
           .sort(byDue);
         setInvoices(open_);
-        setCurrency(rows[0]?.currency ?? orgCurrency.current);
+        setCurrency(rows[0]?.currency ?? null);
         const preset = presetInvoiceId ? open_.find((i) => i.id === presetInvoiceId) : null;
         if (prefill) {
           setLines(spreadOldestFirst(open_, prefill.amount));
@@ -293,6 +291,7 @@ export function RecordPaymentDialog({
   async function handleSubmit() {
     setError(null);
     if (!contactId) return setError(t("payments.record.chooseCustomer"));
+    if (!currency) return setError(t("common.currency.notLoaded"));
     if (amount <= 0n) return setError(t("payments.record.enterAmount"));
     if (applied > amount) return setError(t("payments.record.overApplied"));
     setSaving(true);
