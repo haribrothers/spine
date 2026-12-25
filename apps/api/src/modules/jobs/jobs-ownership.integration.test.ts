@@ -183,6 +183,24 @@ describe("Jobs & Milestones ownership split (requires local Postgres)", () => {
       await expect(milestonesService.setAll(orgId, job.id, otherUserId, milestoneSetInput())).rejects.toThrow(/missing capability/i);
     });
 
+    it("editing the set keeps the milestones sent back with their ids, and removes only those left out", async () => {
+      const job = await jobsService.create(orgId, creatorUserId, jobInput());
+      await grantTeam(creatorMemberId, { "milestones.edit_own": true });
+      const fixed = (name: string, sequence: number, amount: number, id?: string) => ({ id, name, sequence, amountType: "fixed" as const, amount });
+
+      const [deposit, roofing] = await milestonesService.setAll(orgId, job.id, creatorUserId, { milestones: [fixed("Deposit", 0, 3000), fixed("Roofing", 1, 4000)] });
+      const edited = await milestonesService.setAll(orgId, job.id, creatorUserId, {
+        milestones: [fixed("Deposit", 0, 5000, deposit!.id), fixed("Handover", 1, 1000)],
+      });
+
+      expect(edited.map((m) => [m.name, m.amount, m.resolvedAmount])).toEqual([
+        ["Deposit", 5000, 5000n],
+        ["Handover", 1000, 1000n],
+      ]);
+      expect(edited[0]!.id).toBe(deposit!.id);
+      expect(edited.map((m) => m.id)).not.toContain(roofing!.id);
+    });
+
     it("Field always passes both edit_own and edit_others when completing a milestone, even with zero Team grants", async () => {
       const job = await jobsService.create(orgId, creatorUserId, jobInput());
       await grantTeam(creatorMemberId, { "milestones.edit_own": true, "milestones.edit_others": true });

@@ -13,6 +13,13 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-25 — Fix: editing a job's milestones no longer removes the ones not yet billed
+
+- **What was wrong:** saving Edit milestones deleted every pending milestone and then tried to update the deleted rows, so the milestones already there disappeared and only new ones were kept. The activity still said "Milestones set".
+- **Fix:** only the pending milestones left out of the saved set are deleted. The others keep their id, and with it their history and photos.
+- Milestones already lost this way aren't brought back: add them again, or restore them from a backup.
+- **Tests:** `jobs-ownership.integration.test.ts` (edit one, drop one, add one), and `number-and-date-inputs.spec.ts` edits one in the browser. QA section 297.
+
 ### 2026-12-25 — Tests: the nightly checks the images it builds, and a random failure
 
 - **Restore and upgrade checks:** once a version was published, `install.sh`'s pull replaced the images built from the commit with the published ones, so the nightly checked the last release. `restore-verify.sh` and `upgrade-verify.sh` now never pull Spine's own images, and fail if a container runs any other (`scripts/ci/built-images.sh`). `install.sh` and `upgrade.sh` are unchanged.
