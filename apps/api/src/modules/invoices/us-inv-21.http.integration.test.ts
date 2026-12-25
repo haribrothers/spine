@@ -140,9 +140,13 @@ describe("US-INV-21 · create recurring invoices automatically (requires local P
   });
 
   it("when the end condition is reached, the schedule shows Finished", async () => {
-    const byCount = await schedule({ maxCount: 1 }, "2026-12-01");
-    const byDate = await schedule({ endsOn: "2026-12-31" }, "2026-12-01");
-    await run.runDue(at("2026-12-01"));
+    // Next month's 1st, and that month's last day: a new schedule can't end before its first invoice, whatever today is.
+    const [year, month] = orgClock().date.split("-").map(Number) as [number, number];
+    const firstRun = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+    const monthEnd = new Date(Date.UTC(year, month + 1, 0)).toISOString().slice(0, 10);
+    const byCount = await schedule({ maxCount: 1 }, firstRun);
+    const byDate = await schedule({ endsOn: monthEnd }, firstRun);
+    await run.runDue(at(firstRun));
     expect(await reload(byCount.id)).toMatchObject({ status: "finished", nextRunOn: null, createdCount: 1 });
     expect(await reload(byDate.id)).toMatchObject({ status: "finished", nextRunOn: null, createdCount: 1 });
     const list = (await (await fetch(`${testApp.baseUrl}/recurring-invoices`, { headers: { cookie } })).json()) as { id: string; status: string }[];

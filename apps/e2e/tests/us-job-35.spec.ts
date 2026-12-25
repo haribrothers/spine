@@ -33,7 +33,8 @@ test.describe("US-JOB-35", () => {
     const overdue = rows.nth(1).getByText("Overdue 3 days");
     await expect(overdue).toHaveClass(/text-overdue/);
     await expect(rows.nth(1).getByRole("button", { name: "Mark complete" })).toBeVisible();
-    await expect(rows.nth(2)).toContainText(/Due \w+ \d+ · in 20 days/);
+    // The date carries its year when that isn't this year (from mid-December).
+    await expect(rows.nth(2)).toContainText(/Due \w+ \d+(, \d{4})? · in 20 days/);
 
     // Adding a note updates the count.
     await page.getByRole("tab", { name: /^Notes/ }).click();

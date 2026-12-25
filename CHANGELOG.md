@@ -13,6 +13,11 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-25 — Tests: two that failed because of the date
+
+- **`us-inv-21`** (recurring invoices) used an end date of 2026-12-31, so from 2026-12-02 the app rightly refused the schedule: its first invoice fell after its end. The dates now follow today's.
+- **`us-job-35`** (milestones) didn't allow for the year in a due date, which the page adds when the date isn't this year. Nothing in the app changes.
+
 ### 2026-12-24 — Fix: the API image builds again (nightly checks)
 
 - **What was wrong:** the nightly self-hosting checks failed from 2026-12-05. `node:22-alpine` had moved to Alpine 3.25, which doesn't package `postgresql16-client`, so the API image stopped building. A release would have failed the same way. Published images aren't affected.
