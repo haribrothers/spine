@@ -13,6 +13,13 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-25 — Security: 15 new advisories in dependencies
+
+- **What was wrong:** the dependency audit failed on 3 critical and 12 high advisories published since beta.7, which fails CI on any pull request.
+- **Upgraded:** Better Auth and its plugins 1.7.11 → 1.7.16 (kept on one exact version), DOMPurify 3.5.2, Papa Parse 5.7.2 and node-html-parser 9.0.23.
+- **Pinned with `pnpm.overrides`:** cross-spawn, domutils, es-toolkit, parse5, unzipper, Vite and ws, each to a fixed version. No advisory was added to the accepted list.
+- The lockfile still has one React for the web packages (19.2.8) and one for the native ones (19.2.3).
+
 ### 2026-12-25 — Tests: two that failed because of the date
 
 - **`us-inv-21`** (recurring invoices) used an end date of 2026-12-31, so from 2026-12-02 the app rightly refused the schedule: its first invoice fell after its end. The dates now follow today's.
