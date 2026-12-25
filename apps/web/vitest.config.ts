@@ -8,5 +8,7 @@ export default defineConfig({
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["./src/test/setup.ts"],
+    // As the API's: a CI machine takes about 30 times as long as a laptop over the slowest of these.
+    testTimeout: 30_000,
   },
 });

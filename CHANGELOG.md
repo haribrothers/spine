@@ -13,6 +13,10 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-26 — Tests: the web app's unit tests have 30 seconds each
+
+- The search palette's test took about 4 of its 5 seconds on CI, and failed when a machine was a little slower. The web tests now have the limit the API's have. Nothing they check has changed.
+
 ### 2026-12-26 — Focus outlines are never cut off, and a slimmer scrollbar
 
 - **Focus outlines:** some boxes that clip or scroll cut off the outline of the control in focus: the left of every field in Submit expense, the sides of the Pipeline's cards, breadcrumb links, and account names on the dashboard. In a narrow window, list titles and the row of summary figures did too. Each now leaves room for the outline, and nothing moves on the page.
