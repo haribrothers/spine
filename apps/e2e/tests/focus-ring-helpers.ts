@@ -79,9 +79,11 @@ export async function cutFocusRings(page: Page, scope = "body"): Promise<{ check
         const b = box.getBoundingClientRect();
         const left = b.left + box.clientLeft;
         const top = b.top + box.clientTop;
-        // Something larger than a box can't be seen whole in it, so its ring that way isn't checked from there out.
-        fitsAcross &&= r.width <= box.clientWidth;
-        fitsDown &&= r.height <= box.clientHeight;
+        // Something larger than the space inside a box can't be seen whole in it (a title shortened with "…", even by
+        // a pixel), so its ring that way isn't checked from there out.
+        const px = (value: string) => parseFloat(value) || 0;
+        fitsAcross &&= r.width <= box.clientWidth - px(style.paddingLeft) - px(style.paddingRight) + 0.5;
+        fitsDown &&= r.height <= box.clientHeight - px(style.paddingTop) - px(style.paddingBottom) + 0.5;
         const hidden: Record<string, number> = {
           top: top - (r.top - ring),
           right: r.right + ring - (left + box.clientWidth),

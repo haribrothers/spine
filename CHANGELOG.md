@@ -16,6 +16,7 @@ What landed, newest first. Add an entry with every change, in the format at the 
 ### 2026-12-26 — Version 1.0.0-beta.8
 
 - **Version 1.0.0-beta.8**: the fixes below, with release notes in `.github/release-notes/v1.0.0-beta.8.md`, which say which saved records to check. The version, the download commands, the three Compose files' default image tag and the API reference's version say `1.0.0-beta.8`. No migration and no new setting. The field app hasn't changed.
+- **Tests:** `focus-rings.spec.ts` took a title a pixel too long for its row for a cut-off outline, on CI's fonts. `us-inv-16` reloaded the page before Settings had closed, and failed now and then.
 
 ### 2026-12-26 — Tests: the web app's unit tests have 30 seconds each
 
