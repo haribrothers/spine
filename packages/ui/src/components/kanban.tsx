@@ -201,7 +201,7 @@ export function KanbanColumn({
           type="button"
           onClick={onExpand}
           aria-label={expandLabel}
-          className="flex h-full w-full flex-col items-center gap-2.5 rounded-lg px-1 py-3 text-on-surface transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="flex h-full w-full flex-col items-center gap-2.5 rounded-lg px-1 py-3 text-on-surface transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
         >
           {accent}
           {meta !== undefined && <span className="rounded-full border border-border bg-surface px-1.5 text-[11px] font-semibold text-on-surface-muted">{meta}</span>}
@@ -223,7 +223,7 @@ export function KanbanColumn({
       {...dropHandlers}
       {...props}
     >
-      <div className="flex flex-col gap-0.5 px-3 pt-3 pb-2">
+      <div className="flex flex-col gap-0.5 px-3 pt-3 pb-1">
         <div className="flex items-center gap-2">
           {accent}
           <h3 className="min-w-0 flex-1 truncate text-[13px] font-semibold text-on-surface">{title}</h3>
@@ -233,9 +233,10 @@ export function KanbanColumn({
         {subtitle !== undefined && <div className="text-[12px] tabular-nums text-on-surface-muted">{subtitle}</div>}
       </div>
 
-      {/* Radix lays the viewport out as a table, which widens it to fit long unbroken text; a block keeps cards to the column's width. */}
-      <ScrollArea className="min-h-0 flex-1 px-3 pb-3 [&_[data-radix-scroll-area-viewport]>div]:block!">
-        <div className="flex flex-col gap-2">{children}</div>
+      {/* Radix lays the viewport out as a table, which widens it to fit long unbroken text; a block keeps cards to the column's width.
+          The space around the cards is inside the scrolling box, so it has room for their focus rings. */}
+      <ScrollArea className="min-h-0 flex-1 pb-2 [&_[data-radix-scroll-area-viewport]>div]:block!">
+        <div className="flex flex-col gap-2 px-3 py-1">{children}</div>
       </ScrollArea>
     </div>
   );

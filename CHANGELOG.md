@@ -13,6 +13,13 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-26 — Focus outlines are never cut off, and a slimmer scrollbar
+
+- **Focus outlines:** some boxes that clip or scroll cut off the outline of the control in focus: the left of every field in Submit expense, the sides of the Pipeline's cards, breadcrumb links, and account names on the dashboard. In a narrow window, list titles and the row of summary figures did too. Each now leaves room for the outline, and nothing moves on the page.
+- **Scrollbar:** every box that scrolls has the same slim, rounded scrollbar, in light and dark, that darkens under the pointer. It shows whenever there's more to scroll. Touch screens keep their own. The colours are new tokens, `scrollbar` and `scrollbar-hover`, at least 3:1 on every surface.
+- `ScrollArea` uses the same scrollbar, and shows it without waiting for the pointer.
+- **Tests:** `focus-rings.spec.ts` focuses every control on every page, in the Settings panes and in the dialogs opened from buttons and menus, and fails if any outline is cut. `scrollbar.contrast.test.ts` checks the colours. QA section 299.
+
 ### 2026-12-26 — Fix: new records start in the business's currency
 
 - **What was wrong:** a new expense started in USD whatever the currency in Settings, because opening the form reset it to a fixed default. A lead added on a contact's page always did, and a quote made from that lead took it over. The other forms fell back to USD without saying so when the setting was slow or couldn't be read.

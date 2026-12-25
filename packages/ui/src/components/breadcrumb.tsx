@@ -23,8 +23,9 @@ function fitClass(isMiddle: boolean, isLastOfMany: boolean): string {
 }
 
 export function Breadcrumb({ items, className }: { items: BreadcrumbItem[]; className?: string }) {
+  // The 2px of padding, taken back by the margin, leaves room for a link's focus ring: `overflow-hidden` would cut it off.
   return (
-    <nav aria-label={t("ui.breadcrumb.label")} className={cn("flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden text-[13px] max-md:hidden", className)}>
+    <nav aria-label={t("ui.breadcrumb.label")} className={cn("-m-0.5 flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden p-0.5 text-[13px] max-md:hidden", className)}>
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
         const isMiddle = index > 0 && !isLast;

@@ -68,7 +68,7 @@ export function AccountsCard() {
                   <div className="flex min-w-0 items-center gap-2.5">
                     <Icon className="size-4 shrink-0 text-on-surface-muted" aria-label={KIND_LABEL[a.kind]} role="img" />
                     <div className="min-w-0">
-                      <span className="block truncate" data-list-row-title="">
+                      <span className="-m-0.5 block truncate p-0.5" data-list-row-title="">
                         <Link href={`/banking/${a.id}`} className="text-[14px] text-primary hover:underline after:absolute after:inset-0 after:content-['']">
                           {a.name}
                         </Link>

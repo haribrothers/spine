@@ -612,7 +612,7 @@ export function ExpenseForm({
             {receiptFileId && <p className="text-center text-[11.5px] text-on-surface-muted">{t("expenses.form.dropMore")}</p>}
             <input ref={fileInputRef} type="file" multiple accept={PHOTO_OR_PDF_ACCEPT} className="hidden" aria-label={t("expenses.form.chooseFilesAria")} onChange={handleFileChange} />
           </div>
-          <div className="flex min-w-0 flex-col gap-4 md:min-h-0 md:overflow-y-auto md:pr-1">
+          <div className="flex min-w-0 flex-col gap-4 md:-my-1 md:-ml-1 md:min-h-0 md:overflow-y-auto md:p-1">
           {error && (
             <Alert variant="critical">
               <AlertDescription>{error}</AlertDescription>

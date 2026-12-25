@@ -48,7 +48,7 @@ export function ListRow({ title, badge, subtitle, trailing, trailingSub, leading
         {/* The title and its badge share one line: the title keeps to that line and truncates if it
             must (a list gives it a one-line phoneRender, never its stacked desktop cell). */}
         <span className="flex min-w-0 items-center gap-2">
-          <span data-list-row-title="" className="min-w-0 truncate text-[15px] font-semibold leading-snug text-on-surface [&_*]:whitespace-nowrap">
+          <span data-list-row-title="" className="-m-0.5 min-w-0 truncate p-0.5 text-[15px] font-semibold leading-snug text-on-surface [&_*]:whitespace-nowrap">
             {title}
           </span>
           {badge ? <span className="flex shrink-0 items-center gap-1">{badge}</span> : null}

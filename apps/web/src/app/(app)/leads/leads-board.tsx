@@ -448,7 +448,7 @@ export function LeadsBoard() {
     ...(state.overdue ? [{ key: "overdue", label: t("leads.summary.overdue"), onRemove: () => update({ overdue: false }) }] : []),
   ];
   const stageChips = (
-    <div role="tablist" aria-label={t("leads.board.stagesLabel")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="pipeline-stage-chips">
+    <div role="tablist" aria-label={t("leads.board.stagesLabel")} className="-mx-4 -mt-1 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="pipeline-stage-chips">
       {shownStages.map((stage) => {
         const chosen = stage.id === phoneStage?.id;
         return (
