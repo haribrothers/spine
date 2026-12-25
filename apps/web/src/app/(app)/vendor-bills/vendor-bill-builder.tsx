@@ -32,15 +32,12 @@ import { useAiRequest } from "../../../lib/use-ai-request";
 import { aiFeatureShown, useAiStatus } from "../../../lib/use-ai-status";
 import { BillAiReader, type BillReadState } from "./bill-ai-reader";
 import { isBlankLine, planBillFill, type BillField, type BillHeader } from "./bill-ai-fill";
+import { fromIsoDate, toIsoDate } from "../../../lib/dates";
+import { currencyOptions } from "../../../lib/currencies";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
-const COMMON_CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "INR", "AED", "SGD", "NZD", "ZAR"];
 const NO_JOB = "__none__";
 const NO_DUE_DATE = translate("vendorBills.builder.noDueDate");
-
-interface CurrencyLocaleValue {
-  code: string;
-  locale: string;
-}
 
 function toEditableLines(bill: VendorBill): EditableVendorBillLine[] {
   if (!bill.lines?.length) return [];
@@ -99,9 +96,12 @@ export function VendorBillBuilder({ bill, source }: { bill?: VendorBill; source?
   const [contactId, setContactId] = useState(from?.contactId ?? "");
   const [jobId, setJobId] = useState(from?.jobId ?? NO_JOB);
   const [billNumber, setBillNumber] = useState(bill?.billNumber ?? "");
-  const [currency, setCurrency] = useState(from?.currency ?? "USD");
-  const [date, setDate] = useState<Date | undefined>(bill?.date ? new Date(bill.date) : new Date());
-  const [dueDate, setDueDate] = useState<Date | undefined>(bill?.dueDate ? new Date(bill.dueDate) : undefined);
+  // The business's currency until another is chosen.
+  const orgCurrency = useOrgCurrency();
+  const [chosenCurrency, setCurrency] = useState<string | null>(from?.currency ?? null);
+  const currency = chosenCurrency ?? orgCurrency;
+  const [date, setDate] = useState<Date | undefined>(bill?.date ? fromIsoDate(bill.date) : new Date());
+  const [dueDate, setDueDate] = useState<Date | undefined>(bill?.dueDate ? fromIsoDate(bill.dueDate) : undefined);
   const [notes, setNotes] = useState(from?.notes ?? "");
   const [lines, setLines] = useState<EditableVendorBillLine[]>(bill ? toEditableLines(bill) : source ? toEditableLines(source).map((l) => ({ ...l, key: newKey() })) : [blankLine()]);
   // US-TAX-13 — the place of supply follows the contact and switches item lines between CGST + SGST and IGST.
@@ -163,16 +163,6 @@ export function VendorBillBuilder({ bill, source }: { bill?: VendorBill; source?
     };
 
   useEffect(() => {
-    if (from) return; // only pre-fill the org default currency for a brand-new bill, not a copy
-    apiClient
-      .get<{ key: string; value: CurrencyLocaleValue | null }>("/org/settings/currency")
-      .then((res) => {
-        if (res.value?.code) setCurrency(res.value.code);
-      })
-      .catch(() => {});
-  }, [from]);
-
-  useEffect(() => {
     apiClient.get<TaxRateOption[]>("/tax-rates").then(setTaxRates).catch(() => {});
     apiClient.get<TaxGroupOption[]>("/tax-groups").then(setTaxGroups).catch(() => {});
     apiClient.get<JobOption[]>("/jobs?picker=1").then(setJobs).catch(() => {});
@@ -192,10 +182,7 @@ export function VendorBillBuilder({ bill, source }: { bill?: VendorBill; source?
     return { subtotal, tax, total };
   }, [lines, currency, taxRates, taxGroups]);
 
-  const currencyOptions = useMemo(() => {
-    const codes = COMMON_CURRENCIES.includes(currency) ? COMMON_CURRENCIES : [currency, ...COMMON_CURRENCIES];
-    return codes.map((code) => ({ value: code, label: code }));
-  }, [currency]);
+  const currencies = useMemo(() => currencyOptions(currency, orgCurrency), [currency, orgCurrency]);
 
   const jobOptions = useMemo(
     () => [{ value: NO_JOB, label: t("vendorBills.builder.noJob") }, ...jobs.map((j) => ({ value: j.id, label: j.name }))],
@@ -209,8 +196,8 @@ export function VendorBillBuilder({ bill, source }: { bill?: VendorBill; source?
       jobId: jobId === NO_JOB ? null : jobId,
       billNumber,
       currency,
-      date: date ? date.toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
-      dueDate: dueDate ? dueDate.toISOString().slice(0, 10) : null,
+      date: date ? toIsoDate(date) : toIsoDate(new Date()),
+      dueDate: dueDate ? toIsoDate(dueDate) : null,
       notes: notes || null,
       // US-AI-06 — the bill says it was filled in with AI.
       aiAssisted: aiAssisted || undefined,
@@ -392,6 +379,10 @@ export function VendorBillBuilder({ bill, source }: { bill?: VendorBill; source?
       setError(t("vendorBills.builder.enterBillNumber"));
       return false;
     }
+    if (!currency) {
+      setError(t("common.currency.choose"));
+      return false;
+    }
     return true;
   }
 
@@ -523,7 +514,7 @@ export function VendorBillBuilder({ bill, source }: { bill?: VendorBill; source?
         )}
         <AiField suggested={aiFields.has("currency")}>
           <FormField label={t("vendorBills.builder.currency")} required>
-            {(field) => <Combobox id={field.id} options={currencyOptions} value={currency} onValueChange={mine("currency", setCurrency)} aria-label={t("vendorBills.builder.currency")} />}
+            {(field) => <Combobox id={field.id} options={currencies} value={currency} onValueChange={mine("currency", setCurrency)} aria-label={t("vendorBills.builder.currency")} />}
           </FormField>
         </AiField>
         {totalDiffers && (

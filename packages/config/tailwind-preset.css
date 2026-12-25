@@ -42,6 +42,9 @@
   --color-on-surface-muted: var(--color-neutral-500);
   --color-border: var(--color-neutral-200);
   --color-border-strong: var(--color-neutral-300);
+  /* The scrollbar's thumb: 3:1 on every surface it sits on; darker under the pointer. */
+  --color-scrollbar: #8d8878;
+  --color-scrollbar-hover: var(--color-neutral-500);
 
   /* WCAG AA a11y pass (2026-08-06): Toast/Tooltip chrome is deliberately
      "always dark" per docs/DESIGN.md's toast/tooltip spec (backgroundColor:
@@ -180,6 +183,8 @@
   --color-on-surface-muted: var(--color-neutral-500);
   --color-border: var(--color-neutral-200);
   --color-border-strong: var(--color-neutral-300);
+  --color-scrollbar: #7a7768;
+  --color-scrollbar-hover: var(--color-neutral-500);
 
   --color-paid: #4ade94;
   --color-paid-bg: #132a1e;
@@ -240,6 +245,8 @@
     --color-on-surface-muted: var(--color-neutral-500);
     --color-border: var(--color-neutral-200);
     --color-border-strong: var(--color-neutral-300);
+    --color-scrollbar: #7a7768;
+    --color-scrollbar-hover: var(--color-neutral-500);
 
     --color-paid: #4ade94;
     --color-paid-bg: #132a1e;
@@ -369,6 +376,42 @@
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* One slim, rounded scrollbar for every box that scrolls, in light and dark. A 6px thumb in a 12px
+   lane, always shown when there's more to scroll, so a wide table or a long list says it goes on. Only
+   with a mouse or trackpad: a touch screen keeps its own, which takes no room. In the base layer, so a
+   row that hides its scrollbar with a class still does. Firefox has no ::-webkit-scrollbar, and
+   setting the standard properties elsewhere would turn these rules off. */
+@layer base {
+  @media (pointer: fine) {
+    ::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      min-width: 40px;
+      min-height: 40px;
+      border: 3px solid transparent;
+      border-radius: var(--radius-full);
+      background-color: var(--color-scrollbar);
+      background-clip: content-box;
+    }
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active {
+      background-color: var(--color-scrollbar-hover);
+    }
+    @supports not selector(::-webkit-scrollbar) {
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-scrollbar) transparent;
+      }
+    }
   }
 }
 
@@ -546,6 +589,8 @@
   --color-on-surface-muted: var(--color-on-surface-muted);
   --color-border: var(--color-border);
   --color-border-strong: var(--color-border-strong);
+  --color-scrollbar: var(--color-scrollbar);
+  --color-scrollbar-hover: var(--color-scrollbar-hover);
 
   --color-paid: var(--color-paid);
   --color-paid-bg: var(--color-paid-bg);

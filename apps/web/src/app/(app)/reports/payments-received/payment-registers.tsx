@@ -10,9 +10,10 @@ import { apiClient } from "../../../../lib/api-client";
 import { formatMoney } from "../../../../lib/money";
 import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "../../payments/types";
 import { ReportExportMenu } from "../../../../components/report-export-menu";
-import { day, iso, quarterStart, ReportTabs, useCurrency } from "../analysis-shared";
+import { day, iso, quarterStart, ReportTabs } from "../analysis-shared";
 import { filterSummary, RangeFilters, rangeSummary, ReportKpis, useReport } from "../report-kit";
 import { t, useT } from "../../../../lib/i18n";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 const TABS = [
   { value: "received", label: t("reports.payments.tabReceived"), href: "/reports/payments-received" },
@@ -26,7 +27,7 @@ const TABS = [
  */
 export function PaymentRegisters({ tab }: { tab: "received" | "made" }) {
   const t = useT();
-  const currency = useCurrency();
+  const currency = useOrgCurrency();
   const [from, setFrom] = useState<Date>(quarterStart);
   const [to, setTo] = useState<Date>(() => new Date());
   const [account, setAccount] = useState("all");

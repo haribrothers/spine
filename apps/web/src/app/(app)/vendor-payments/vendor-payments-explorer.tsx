@@ -138,7 +138,7 @@ export function VendorPaymentsExplorer() {
     ...state.method.map((method) => ({ key: `method-${method}`, label: PAYMENT_METHOD_LABELS[method] ?? method, onRemove: () => update({ method: state.method.filter((m) => m !== method) }) })),
     ...(state.range !== "all" ? [{ key: "range", label: VENDOR_PAYMENT_RANGE_LABELS[state.range], onRemove: () => update({ range: "all" }) }] : []),
   ];
-  const money = (v: string) => formatMoney(BigInt(v), summary?.currency ?? "USD");
+  const money = (v: string) => formatMoney(BigInt(v), summary?.currency ?? "");
 
   async function download(p: VendorPaymentRow) {
     setActionError(null);

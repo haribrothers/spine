@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Button, Checkbox, FormField, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Spinner, Tabs, TabsList, TabsTrigger, Textarea } from "@spine/ui";
+import { Button, Checkbox, FormField, Input, Label, NumberInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Spinner, Tabs, TabsList, TabsTrigger, Textarea } from "@spine/ui";
 import {
   DOCUMENT_NOTES_TOO_LONG,
   DOCUMENT_TERMS_TOO_LONG,
@@ -18,6 +18,8 @@ import {
   type DocumentType,
   type DocumentTypeLayout,
   type TaxProfile,
+  DEFAULT_INVOICE_DUE_DAYS,
+  DEFAULT_QUOTE_VALID_DAYS,
 } from "@spine/shared";
 import { apiClient } from "../../../lib/api-client";
 import { SavedToast } from "../saved-toast";
@@ -124,15 +126,14 @@ export function DocumentsPane() {
             {type === "quote" && (
               <FormField label={t("settings.documents.validFor")} helperText={t("settings.documents.validForHelp")}>
                 {(field) => (
-                  <Input
+                  <NumberInput
                     {...field}
-                    type="number"
-                    inputMode="numeric"
+                    decimals={0}
                     min={1}
                     max={365}
-                    step={1}
-                    value={layout.quote?.validDays ?? current.validDays}
-                    onChange={(e) => update({ validDays: e.target.value === "" ? undefined : Number(e.target.value) })}
+                    emptyValue={DEFAULT_QUOTE_VALID_DAYS}
+                    value={current.validDays}
+                    onValueChange={(validDays) => update({ validDays })}
                     className="w-32"
                   />
                 )}
@@ -142,15 +143,13 @@ export function DocumentsPane() {
             {type === "invoice" && (
               <FormField label={t("settings.documents.dueIn")} helperText={t("settings.documents.dueInHelp")}>
                 {(field) => (
-                  <Input
+                  <NumberInput
                     {...field}
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
+                    decimals={0}
                     max={365}
-                    step={1}
-                    value={layout.invoice?.dueDays ?? current.dueDays}
-                    onChange={(e) => update({ dueDays: e.target.value === "" ? undefined : Number(e.target.value) })}
+                    emptyValue={DEFAULT_INVOICE_DUE_DAYS}
+                    value={current.dueDays}
+                    onValueChange={(dueDays) => update({ dueDays })}
                     className="w-32"
                   />
                 )}

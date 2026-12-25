@@ -6,9 +6,10 @@ import { ReportToolbar } from "../../../../components/report-toolbar";
 import { FINANCIAL_STATEMENTS_NO_ACCESS, type CashFlowLine, type CashFlowReport } from "@spine/shared";
 import { formatMoney } from "../../../../lib/money";
 import { ReportExportMenu } from "../../../../components/report-export-menu";
-import { day, iso, quarterStart, ReportTabs, useCurrency } from "../analysis-shared";
+import { day, iso, quarterStart, ReportTabs } from "../analysis-shared";
 import { RangeFilters, rangeSummary, ReportFootnote, ReportKpis, STATEMENT_TABS, useReport } from "../report-kit";
 import { useT } from "../../../../lib/i18n";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 /**
  * US-RPT-26 — `ReportsCashFlow`: cash at start, operating, investing and
@@ -17,7 +18,7 @@ import { useT } from "../../../../lib/i18n";
  */
 export function CashFlow() {
   const t = useT();
-  const currency = useCurrency();
+  const currency = useOrgCurrency();
   const [from, setFrom] = useState<Date>(quarterStart);
   const [to, setTo] = useState<Date>(() => new Date());
   const [drill, setDrill] = useState<CashFlowLine | null>(null);

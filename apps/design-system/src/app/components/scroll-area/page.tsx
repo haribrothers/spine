@@ -8,9 +8,9 @@ export default function ScrollAreaPage() {
     <div>
       <DocTitle>ScrollArea</DocTitle>
       <DocLead>
-        Augments native scroll functionality for custom, cross-browser styling. Thin, bordered
-        thumb, no native OS chrome — for any internally-scrolling panel (a long SideNav list, a
-        code block).
+        A panel that scrolls inside itself, with the app&apos;s slim scrollbar drawn over its content
+        instead of beside it (a Kanban column&apos;s cards). Any other scrolling box gets the same
+        scrollbar without a component.
       </DocLead>
 
       <ComponentPreview>
@@ -24,7 +24,7 @@ export default function ScrollAreaPage() {
       </ComponentPreview>
 
       <DocSection id="features" title="Features">
-        <FeatureList items={["Cross-browser consistent scrollbar styling.", "Scrollbars only appear when needed / on hover, matching each OS's own convention where relevant."]} />
+        <FeatureList items={["The same scrollbar in every browser: a 6px rounded thumb that darkens under the pointer, in light and dark.", "It shows whenever there's more to scroll, and not otherwise.", "Put padding on the content, not on ScrollArea: it clips at its edge, so a control flush against it loses its focus ring."]} />
       </DocSection>
 
       <DocSection id="anatomy" title="Anatomy">

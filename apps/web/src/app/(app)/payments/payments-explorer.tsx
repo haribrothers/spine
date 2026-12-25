@@ -54,6 +54,7 @@ import { PAYMENT_METHOD_LABELS, type Payment, type PaymentMethod } from "./types
 import { useT } from "../../../lib/i18n";
 import { PhoneMoreActions } from "../../../lib/phone-bar";
 import { useIsPhone } from "../../../lib/use-is-phone";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 const ALL_CONTACTS = "__all__";
 const METHOD_OPTIONS = (Object.entries(PAYMENT_METHOD_LABELS) as [PaymentMethod, string][]).map(([value, label]) => ({ value, label }));
@@ -76,7 +77,6 @@ export function PaymentsExplorer() {
   const [state, setState] = useState<PaymentsListState>(() => parsePaymentsState(new URLSearchParams(searchParams.toString())));
   const [payments, setPayments] = useState<Payment[] | null>(null);
   const [refunds, setRefunds] = useState<CustomerRefund[] | null>(null);
-  const [currency, setCurrency] = useState<string | null>(null);
   const [yearStart, setYearStart] = useState<{ month: number; day: number } | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -134,10 +134,6 @@ export function PaymentsExplorer() {
     if (searchParams.get("id")) return;
     void load("first");
     apiClient
-      .get<{ value: { code?: string } | null }>("/org/settings/currency")
-      .then((res) => setCurrency(res.value?.code ?? null))
-      .catch(() => {});
-    apiClient
       .get<{ value: { month: number; day: number } | null }>("/org/settings/financial_year_start")
       .then((res) => res.value && setYearStart(res.value))
       .catch(() => {});
@@ -160,7 +156,7 @@ export function PaymentsExplorer() {
   }, []);
 
   const today = useMemo(() => new Date(now), [now]);
-  const orgCurrency = currency ?? payments?.[0]?.currency ?? "USD";
+  const orgCurrency = useOrgCurrency();
   const stats = useMemo(() => (payments ? paymentStats(payments, orgCurrency, today) : null), [payments, orgCurrency, today]);
   const refunded = useMemo(() => (refunds ? paymentRefundsThisMonth(refunds, orgCurrency, today) : null), [refunds, orgCurrency, today]);
   const rows = useMemo(() => (payments ? filterPayments(payments, state, today, yearStart) : null), [payments, state, today, yearStart]);

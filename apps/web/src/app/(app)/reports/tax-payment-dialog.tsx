@@ -31,8 +31,8 @@ import { MoneyAccountPicker } from "../../../components/money-account-picker";
 import { prefillDate, type StatementPrefill } from "../../../components/statement-prefill";
 import type { TaxSummaryReport } from "./types";
 import { useT } from "../../../lib/i18n";
+import { toIsoDate } from "../../../lib/dates";
 
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const parse = (s: string) => new Date(`${s}T00:00:00`);
 const short = (s: string) => parse(s).toLocaleDateString(orgLocaleTag(), { month: "short", day: "numeric" });
 
@@ -46,8 +46,8 @@ export function periodLabel(from: string, to: string): string {
 function periodOptions(reportFrom: string, reportTo: string): { from: string; to: string }[] {
   const today = new Date();
   const q = Math.floor(today.getMonth() / 3);
-  const lastQuarter = { from: iso(new Date(today.getFullYear(), q * 3 - 3, 1)), to: iso(new Date(today.getFullYear(), q * 3, 0)) };
-  const lastMonth = { from: iso(new Date(today.getFullYear(), today.getMonth() - 1, 1)), to: iso(new Date(today.getFullYear(), today.getMonth(), 0)) };
+  const lastQuarter = { from: toIsoDate(new Date(today.getFullYear(), q * 3 - 3, 1)), to: toIsoDate(new Date(today.getFullYear(), q * 3, 0)) };
+  const lastMonth = { from: toIsoDate(new Date(today.getFullYear(), today.getMonth() - 1, 1)), to: toIsoDate(new Date(today.getFullYear(), today.getMonth(), 0)) };
   const all = [{ from: reportFrom, to: reportTo }, lastQuarter, lastMonth];
   return all.filter((p, i) => all.findIndex((o) => o.from === p.from && o.to === p.to) === i);
 }
@@ -108,7 +108,7 @@ export function TaxPaymentDialog({
     setAvailable(null);
     Promise.all([
       apiClient.get<TaxSummaryReport>(`/org/tax/summary?from=${chosen.from}&to=${chosen.to}`),
-      apiClient.get<{ amount: string }>(`/tax-payments/input-tax-available?date=${iso(date)}`),
+      apiClient.get<{ amount: string }>(`/tax-payments/input-tax-available?date=${toIsoDate(date)}`),
     ])
       .then(([summary, input]) => {
         if (cancelled) return;
@@ -161,8 +161,8 @@ export function TaxPaymentDialog({
     try {
       const payment =
         mode === "payment"
-          ? await apiClient.post<TaxPayment>("/tax-payments", { periodFrom: chosen.from, periodTo: chosen.to, inputTaxUsed: inputUsed.toString(), amount: amount.toString(), moneyAccountId: moneyAccountId || null, date: iso(date), reference: reference.trim() || null })
-          : await apiClient.post<TaxPayment>("/tax-refunds", { amount: amount.toString(), moneyAccountId, date: iso(date), reference: reference.trim() || null });
+          ? await apiClient.post<TaxPayment>("/tax-payments", { periodFrom: chosen.from, periodTo: chosen.to, inputTaxUsed: inputUsed.toString(), amount: amount.toString(), moneyAccountId: moneyAccountId || null, date: toIsoDate(date), reference: reference.trim() || null })
+          : await apiClient.post<TaxPayment>("/tax-refunds", { amount: amount.toString(), moneyAccountId, date: toIsoDate(date), reference: reference.trim() || null });
       onOpenChange(false);
       onRecorded(payment);
     } catch (err) {

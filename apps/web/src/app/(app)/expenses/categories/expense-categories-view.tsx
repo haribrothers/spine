@@ -19,6 +19,7 @@ import { ExpenseCategoryDialog, FALLBACK_ACCOUNT_LABEL, type AccountOption, type
 import { CategoryRowActions } from "./category-row-actions";
 import { useT } from "../../../../lib/i18n";
 import { CATEGORY_STATE_OPTIONS, categoriesQuery, filterCategories, hasCategoryFilters, isLabourCategory, parseCategoriesState, usageFor, type CategoriesListState, type CategoryStateFilter } from "./category-state";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 /**
  * US-PUR-46, US-PUR-47 (D-228) — Expenses › Categories on the layout every
@@ -41,7 +42,7 @@ export function ExpenseCategoriesView() {
   const [usage, setUsage] = useState<ExpenseCategoryUsage[] | null>(null);
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
   const [taxRates, setTaxRates] = useState<TaxRateOption[]>([]);
-  const [currency, setCurrency] = useState("USD");
+  const currency = useOrgCurrency();
   const [seedNote, setSeedNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -90,10 +91,6 @@ export function ExpenseCategoriesView() {
       .then((grouped) => setAccounts(grouped.expense ?? []))
       .catch(() => {});
     apiClient.get<TaxRateOption[]>("/tax-rates").then(setTaxRates).catch(() => {});
-    apiClient
-      .get<{ value: { code: string } | null }>("/org/settings/currency")
-      .then((res) => res.value?.code && setCurrency(res.value.code))
-      .catch(() => {});
     // US-ONB-13 — what the industry template set up, if it ran.
     apiClient
       .get<{ value: TemplateSeedResult | null }>("/org/settings/industry_template_seed")

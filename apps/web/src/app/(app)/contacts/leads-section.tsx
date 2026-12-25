@@ -27,6 +27,7 @@ import { type Lead } from "./types";
 import { useLeadStages } from "./use-lead-stages";
 import { formatMoney } from "../../../lib/money";
 import { useT } from "../../../lib/i18n";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 /**
  * S-01.4 — "create a lead with an estimated value and stage." This is the
@@ -63,7 +64,10 @@ export function LeadsSection({
   // US-CRM-19: the organisation's own stages; a new lead starts in the first one.
   const { stages } = useLeadStages();
   const [amount, setAmount] = useState(0n);
-  const [currency, setCurrency] = useState("USD");
+  // The business's currency until another is chosen.
+  const orgCurrency = useOrgCurrency();
+  const [chosenCurrency, setCurrency] = useState<string | null>(null);
+  const currency = chosenCurrency ?? orgCurrency;
   const [saving, setSaving] = useState(false);
   const canCreate = useCapability("leads.edit_own");
 
@@ -72,7 +76,7 @@ export function LeadsSection({
     setTitle("");
     setStageId(stages?.[0]?.id ?? "");
     setAmount(0n);
-    setCurrency("USD");
+    setCurrency(null);
     setOpen(true);
   }
 
@@ -161,14 +165,14 @@ export function LeadsSection({
               {(field) => <MoneyInput {...field} value={amount} onValueChange={setAmount} currency={currency} />}
             </FormField>
             <FormField label={t("contacts.leads.currency")}>
-              {(field) => <Input {...field} value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} maxLength={3} className="w-24" />}
+              {(field) => <Input {...field} value={currency} transform={(text) => text.toUpperCase()} onChange={(e) => setCurrency(e.target.value)} maxLength={3} className="w-24" />}
             </FormField>
           </DialogBody>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setOpen(false)}>
               {t("contacts.common.cancel")}
             </Button>
-            <Button disabled={saving} onClick={handleSave}>
+            <Button disabled={saving || !currency} onClick={handleSave}>
               {saving ? <Spinner size="sm" /> : editingId ? t("contacts.common.saveChanges") : t("contacts.leads.add")}
             </Button>
           </DialogFooter>

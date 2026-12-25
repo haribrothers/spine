@@ -5,6 +5,8 @@ import { Input } from "@spine/ui";
 import { HSN_SAC_MESSAGE, isValidHsnSac } from "@spine/shared";
 import { useT } from "../lib/i18n";
 
+const digitsOnly = (text: string) => text.replace(/\D/g, "");
+
 /** US-TAX-14 — a document line's HSN/SAC code (4, 6 or 8 digits), copied from its item. */
 export function HsnSacField({ value, onChange, compact = false }: { value: string; onChange: (value: string) => void; compact?: boolean }) {
   const t = useT();
@@ -24,7 +26,8 @@ export function HsnSacField({ value, onChange, compact = false }: { value: strin
             value={value}
             inputMode="numeric"
             maxLength={8}
-            onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
+            transform={digitsOnly}
+            onChange={(e) => onChange(e.target.value)}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${id}-error` : undefined}
             className="h-8 pl-[4.25rem] text-[13px] tabular-nums"
@@ -48,7 +51,8 @@ export function HsnSacField({ value, onChange, compact = false }: { value: strin
         value={value}
         inputMode="numeric"
         maxLength={8}
-        onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
+        transform={digitsOnly}
+        onChange={(e) => onChange(e.target.value)}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
       />

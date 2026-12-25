@@ -57,6 +57,7 @@ import { MoneyInOutDialog } from "./money-in-out-dialog";
 import { TransferDialog } from "./transfer-dialog";
 import { StatementImportDialog } from "./statement-import-dialog";
 import { bankLine, bankingQuery, bankingTotals, filterAccounts, parseBankingState, type BankingListState, type BankingTab } from "./banking-list-state";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 const TABLE_COLUMNS = [
   { key: "name", header: t("banking.explorer.colAccount"), width: "w-48" },
@@ -86,7 +87,7 @@ export function BankingExplorer() {
   const canRecord = useCapability("banking.record");
   const [state, setState] = useState<BankingListState>(() => parseBankingState(new URLSearchParams(searchParams.toString())));
   const [allRows, setAllRows] = useState<MoneyAccount[] | null>(null);
-  const [currency, setCurrency] = useState("USD");
+  const currency = useOrgCurrency();
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
@@ -124,10 +125,6 @@ export function BankingExplorer() {
 
   useEffect(() => {
     void load("first");
-    apiClient
-      .get<{ value: { code: string } | null }>("/org/settings/currency")
-      .then((res) => setCurrency(res.value?.code ?? "USD"))
-      .catch(() => {});
   }, [load]);
 
   // Back on the tab after 30 s or more, refresh quietly (D-210).

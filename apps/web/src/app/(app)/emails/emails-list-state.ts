@@ -1,6 +1,7 @@
 import type { TableSort } from "@spine/ui";
 import { EMAIL_KINDS, EMAIL_KIND_LABELS, EMAIL_LOG_STATUSES, type EmailKind, type EmailLogEntry, type EmailLogStatus } from "@spine/shared";
 import { t } from "../../../lib/i18n";
+import { toIsoDate } from "../../../lib/dates";
 
 /** How far back the list goes; the log keeps 180 days. */
 export const EMAIL_RANGES = ["7", "30", "90", "180"] as const;
@@ -78,7 +79,7 @@ export function hasEmailFilters(state: EmailsListState): boolean {
 /** `GET /emails`' query for a state: the range, and one record when it's set. Everything else is filtered here. */
 export function emailsApiQuery(state: EmailsListState, now: Date): string {
   const from = new Date(now.getTime() - Number(state.range) * 86_400_000);
-  const params = new URLSearchParams({ from: `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, "0")}-${String(from.getDate()).padStart(2, "0")}` });
+  const params = new URLSearchParams({ from: toIsoDate(from) });
   if (state.record) params.set("entityId", state.record);
   return params.toString();
 }

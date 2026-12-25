@@ -32,6 +32,7 @@ import { formatMoney, orgLocaleTag } from "../lib/money";
 import { MoneyAccountPicker } from "./money-account-picker";
 import { useToast } from "./toast-host";
 import { t, useT } from "../lib/i18n";
+import { toIsoDate } from "../lib/dates";
 
 const METHODS: { value: string; label: string }[] = [
   { value: "bank_transfer", label: t("payments.method.bankTransfer") },
@@ -41,10 +42,6 @@ const METHODS: { value: string; label: string }[] = [
   { value: "upi", label: t("payments.method.upi") },
   { value: "other", label: t("payments.method.other") },
 ];
-
-function localIso(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
 
 /**
  * US-PAY-17 — `CustomerRefundDialog`: pay a customer back out of their
@@ -118,7 +115,7 @@ export function CustomerRefundDialog({
       const refund = await apiClient.post<CustomerRefund>("/customer-refunds", {
         ...(chosen.kind === "payment" ? { sourcePaymentId: chosen.id } : { sourceCreditNoteId: chosen.id }),
         amount: amount.toString(),
-        date: localIso(date),
+        date: toIsoDate(date),
         moneyAccountId: moneyAccountId || null,
         method,
         reference: reference.trim() || null,

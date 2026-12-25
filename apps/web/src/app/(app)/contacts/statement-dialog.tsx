@@ -39,11 +39,7 @@ import { EmailAiDraftBar, emailMessageHelp, useEmailAiDraft } from "../../../com
 import { formatMoney, orgLocaleTag } from "../../../lib/money";
 import { filenameFrom, saveBlob } from "../../../lib/save-file";
 import { useT } from "../../../lib/i18n";
-
-/** A local calendar date as `YYYY-MM-DD`. */
-function toIsoDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
+import { toIsoDate } from "../../../lib/dates";
 
 function shortDate(value: string): string {
   return new Date(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10))).toLocaleDateString(orgLocaleTag(), { month: "short", day: "numeric" });

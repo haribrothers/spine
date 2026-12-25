@@ -7,9 +7,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@spine/ui";
 import type { MoneyAccount } from "@spine/shared";
 import { apiClient } from "../../../../lib/api-client";
 import { formatMoney, orgLocaleTag } from "../../../../lib/money";
-import { useDashboardCurrency } from "../dashboard-currency";
 import { WidgetSkeleton } from "../dashboard-skeleton";
 import { t as translate, useT } from "../../../../lib/i18n";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 const KIND_ICON = { bank: Landmark, cash: Banknote, card: CreditCard } as const;
 const KIND_LABEL = { bank: translate("dashboard.accounts.bank"), cash: translate("dashboard.accounts.cash"), card: translate("dashboard.accounts.card") } as const;
@@ -30,8 +30,7 @@ function shortDate(iso: string): string {
 export function AccountsCard() {
   const t = useT();
   const [rows, setRows] = useState<MoneyAccount[] | null>(null);
-  const orgCurrency = useDashboardCurrency();
-  const currency = orgCurrency ?? "USD";
+  const currency = useOrgCurrency();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -54,7 +53,7 @@ export function AccountsCard() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {!rows || !orgCurrency ? (
+        {!rows ? (
           <WidgetSkeleton kind="rows" rows={2} />
         ) : rows.length === 0 ? (
           <p className="py-6 text-center text-[14px] text-on-surface-muted">{t("dashboard.accounts.empty")}</p>
@@ -69,7 +68,7 @@ export function AccountsCard() {
                   <div className="flex min-w-0 items-center gap-2.5">
                     <Icon className="size-4 shrink-0 text-on-surface-muted" aria-label={KIND_LABEL[a.kind]} role="img" />
                     <div className="min-w-0">
-                      <span className="block truncate" data-list-row-title="">
+                      <span className="-m-0.5 block truncate p-0.5" data-list-row-title="">
                         <Link href={`/banking/${a.id}`} className="text-[14px] text-primary hover:underline after:absolute after:inset-0 after:content-['']">
                           {a.name}
                         </Link>

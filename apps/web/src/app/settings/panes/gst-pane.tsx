@@ -6,10 +6,7 @@ import { GST_STATES, gstinError, gstinStateCode, normaliseGstin, type ReturnPeri
 import { apiClient } from "../../../lib/api-client";
 import { SavedToast } from "../saved-toast";
 import { useT } from "../../../lib/i18n";
-
-function toIsoDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
+import { toIsoDate } from "../../../lib/dates";
 
 /**
  * US-TAX-12 (D-146) — the business's GST registration: GSTIN (format,
@@ -45,8 +42,7 @@ export function GstRegistrationForm({
   const gstinMessage = gstin ? gstinError(gstin, stateCode || null) : touched ? t("settings.gst.gstinRequired") : null;
   const canSave = gstin !== "" && !gstinMessage && stateCode !== "" && legalName.trim() !== "";
 
-  function changeGstin(value: string) {
-    const next = normaliseGstin(value);
+  function changeGstin(next: string) {
     setGstin(next);
     // The state follows the GSTIN's first two digits.
     const fromGstin = gstinStateCode(next);
@@ -80,7 +76,7 @@ export function GstRegistrationForm({
     <div className="flex flex-col gap-4">
       <div className="grid gap-3 md:grid-cols-2">
         <FormField label={t("settings.gst.gstin")} required errorText={gstinMessage ?? undefined}>
-          {(field) => <Input {...field} value={gstin} maxLength={15} autoCapitalize="characters" onChange={(e) => changeGstin(e.target.value)} onBlur={() => setTouched(true)} />}
+          {(field) => <Input {...field} value={gstin} maxLength={15} autoCapitalize="characters" transform={normaliseGstin} onChange={(e) => changeGstin(e.target.value)} onBlur={() => setTouched(true)} />}
         </FormField>
         <FormField label={t("settings.gst.state")} required>
           {(field) => (

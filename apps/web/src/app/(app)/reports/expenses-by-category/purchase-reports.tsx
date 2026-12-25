@@ -9,10 +9,11 @@ import { useCapability } from "../../../../lib/capabilities-context";
 import { formatMoney } from "../../../../lib/money";
 import { useMyRole } from "../../../../lib/role-context";
 import { ReportExportMenu } from "../../../../components/report-export-menu";
-import { DocumentsDialog, iso, quarterStart, ReportTabs, useCurrency } from "../analysis-shared";
+import { DocumentsDialog, iso, quarterStart, ReportTabs } from "../analysis-shared";
 import { RangeFilters, rangeSummary, ReportFootnote, ReportKpis, useReport } from "../report-kit";
 import { DrilldownDialog } from "../reports-explorer";
 import { t, useT } from "../../../../lib/i18n";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 const TABS = [
   { value: "category", label: t("reports.purchases.tabCategory"), href: "/reports/expenses-by-category" },
@@ -27,7 +28,7 @@ const TABS = [
  */
 export function PurchaseReports({ tab }: { tab: "category" | "vendor" }) {
   const t = useT();
-  const currency = useCurrency();
+  const currency = useOrgCurrency();
   const isOwner = useMyRole() === "owner";
   const canReadLedger = useCapability("ledger.view");
   const canDrill = isOwner || canReadLedger;

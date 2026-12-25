@@ -47,7 +47,8 @@ export function ChipStrip({ label, className, children, ...props }: ChipStripPro
       data-chip-strip=""
       className={cn(
         className,
-        "max-md:-mx-4 max-md:flex max-md:gap-2 max-md:overflow-x-auto max-md:px-4 max-md:pb-1 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden max-md:[&>*]:shrink-0",
+        // The space above and below is for the chips' focus rings, which the strip would cut off.
+        "max-md:-mx-4 max-md:-mt-1 max-md:flex max-md:gap-2 max-md:overflow-x-auto max-md:px-4 max-md:py-1 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden max-md:[&>*]:shrink-0",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
       )}
       {...props}

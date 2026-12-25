@@ -25,6 +25,7 @@ import type { BusinessProfileValue } from "../../onboarding/steps/business-profi
 import { useSettingsValue } from "../use-settings-value";
 import { SavedToast } from "../saved-toast";
 import { useT } from "../../../lib/i18n";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 /** A sample total for the preview: 2,185.00 in the organisation's currency. */
 const PREVIEW_TOTAL = 218_500n;
@@ -41,7 +42,7 @@ export function BrandingPane() {
   const t = useT();
   const branding = useSettingsValue<Branding>("branding", {});
   const profile = useSettingsValue<BusinessProfileValue>("business_profile", { name: "" });
-  const currency = useSettingsValue<{ code?: string }>("currency", { code: "USD" });
+  const currency = useOrgCurrency();
   const [preset, setPreset] = useState<ThemePreset>(DEFAULT_THEME_PRESET);
   const [color, setColor] = useState(DEFAULT_DOCUMENT_COLOR);
   const [footer, setFooter] = useState("");
@@ -83,7 +84,7 @@ export function BrandingPane() {
     }
   }
 
-  if (!branding.ready || !profile.ready || !currency.ready) {
+  if (!branding.ready || !profile.ready) {
     return (
       <div className="flex items-center justify-center py-16">
         <Spinner />
@@ -145,7 +146,7 @@ export function BrandingPane() {
                   onChange={(e) => setColor(e.target.value.toUpperCase())}
                   className="h-10 w-10 shrink-0 cursor-pointer rounded-md border border-border-strong bg-surface p-0.5"
                 />
-                <Input {...field} className="font-mono" value={color} maxLength={7} onChange={(e) => setColor(e.target.value.trim())} />
+                <Input {...field} className="font-mono" value={color} maxLength={7} transform={(text) => text.trim()} onChange={(e) => setColor(e.target.value)} />
               </div>
             )}
           </FormField>
@@ -181,7 +182,7 @@ export function BrandingPane() {
             <div className="mt-1 flex items-center justify-between border-t border-border pt-2">
               <span className="text-[12px] font-semibold text-on-surface">{t("settings.branding.previewTotal")}</span>
               <span className="text-[12px] font-semibold" style={{ color: previewColor }}>
-                {formatMoney(PREVIEW_TOTAL, currency.value.code ?? "USD")}
+                {formatMoney(PREVIEW_TOTAL, currency)}
               </span>
             </div>
             {footer.trim() && <p className="text-[11px] leading-snug text-on-surface-muted">{footer.trim()}</p>}

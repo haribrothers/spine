@@ -6,6 +6,7 @@ import { cn } from "@spine/ui";
 import { formatMoney } from "../../../lib/money";
 import { useSettingsValue } from "../use-settings-value";
 import { useT } from "../../../lib/i18n";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 /** The page's shape (A4 is 1 : 1.414, Letter 1 : 1.294), drawn 460 px wide so the sample stays readable when scaled to the column. */
 const PAGE: Record<PaperSize, { width: number; height: number }> = { A4: { width: 460, height: 650 }, LETTER: { width: 460, height: 595 } };
@@ -57,9 +58,8 @@ export function DocumentSample(props: DocumentSampleOptions) {
   const t = useT();
   const profile = useSettingsValue<{ name?: string; logoUrl?: string; address?: string }>("business_profile", {});
   const brandingSetting = useSettingsValue<unknown>("branding", {});
-  const currencySetting = useSettingsValue<{ code?: string }>("currency", { code: "USD" });
   const branding = resolveDocumentBranding(brandingSetting.value);
-  const currency = currencySetting.value.code ?? "USD";
+  const currency = useOrgCurrency();
   const page = PAGE[props.paperSize] ?? PAGE.A4;
 
   // Drawn at the page's own size, then scaled to the column.
@@ -188,7 +188,7 @@ export function DocumentSample(props: DocumentSampleOptions) {
                       </tbody>
                     </table>
                   )}
-                  {props.amountInWords && <p className="italic text-on-surface-muted" data-testid="document-sample-words">{amountInWords(TOTAL, currency)}</p>}
+                  {props.amountInWords && currency && <p className="italic text-on-surface-muted" data-testid="document-sample-words">{amountInWords(TOTAL, currency)}</p>}
                 </div>
                 <dl className="grid w-48 shrink-0 grid-cols-[1fr_auto] gap-x-4 gap-y-1">
                   <dt className="text-on-surface-muted">{t("settings.documentSample.subtotal")}</dt>
@@ -226,7 +226,7 @@ export function DocumentSample(props: DocumentSampleOptions) {
                   <span>{t("settings.documentSample.paidAgainst", { number: NUMBERS.invoice })}</span>
                   <span>{money(TOTAL)}</span>
                 </div>
-                {props.amountInWords && <p className="italic text-on-surface-muted">{amountInWords(TOTAL, currency)}</p>}
+                {props.amountInWords && currency && <p className="italic text-on-surface-muted">{amountInWords(TOTAL, currency)}</p>}
               </div>
             )}
 

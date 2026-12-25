@@ -14,6 +14,7 @@ import {
   Kbd,
   MoneyInput,
   cn,
+  NumberInput,
 } from "@spine/ui";
 import { itemTaxFor, type SupplyType } from "@spine/shared";
 import { EllipsisVertical, GripVertical, Plus } from "lucide-react";
@@ -379,14 +380,10 @@ function BillLineRow({
             onOneOff={() => onChange({ catalogItemId: null })}
           />
         </div>
-        <Input
+        <NumberInput
           aria-label={t("vendorBills.lines.quantity")}
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step="0.01"
-          value={String(line.quantity)}
-          onChange={(e) => onChange({ quantity: Number(e.target.value) || 0 })}
+          value={line.quantity}
+          onValueChange={(v) => onChange({ quantity: v })}
           className="col-start-2 text-right tabular-nums lg:col-start-auto"
         />
         <MoneyInput aria-label={t("vendorBills.lines.unitPrice")} value={line.unitPriceAmount} onValueChange={(v) => onChange({ unitPriceAmount: v })} currency={currency} />

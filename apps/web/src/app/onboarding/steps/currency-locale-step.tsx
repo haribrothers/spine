@@ -68,7 +68,8 @@ export function CurrencyLocaleStep({ initialValue, onSave, onSkip, saveLabel, on
             <Input
               {...field}
               value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              transform={(text) => text.toUpperCase()}
+              onChange={(e) => setCode(e.target.value)}
               maxLength={3}
               className="w-24"
             />

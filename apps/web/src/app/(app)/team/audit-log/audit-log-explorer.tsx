@@ -9,6 +9,7 @@ import { Download } from "lucide-react";
 import { apiClient } from "../../../../lib/api-client";
 import { t, useT } from "../../../../lib/i18n";
 import { orgLocaleTag } from "../../../../lib/money";
+import { toIsoDate } from "../../../../lib/dates";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 const ALL = "all";
@@ -20,15 +21,11 @@ const TONE: Record<ReturnType<typeof auditActionTone>, string> = {
   neutral: "bg-surface-sunken text-on-surface",
 };
 
-function isoDay(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
 /** "Today, 10:42 AM", "Yesterday, 4:12 PM", "3 Oct, 2:30 PM". */
 function when(iso: string): string {
   const d = new Date(iso);
   const time = d.toLocaleTimeString(orgLocaleTag(), { hour: "numeric", minute: "2-digit" });
-  const days = Math.round((new Date(isoDay(new Date())).getTime() - new Date(isoDay(d)).getTime()) / 86_400_000);
+  const days = Math.round((new Date(toIsoDate(new Date())).getTime() - new Date(toIsoDate(d)).getTime()) / 86_400_000);
   if (days === 0) return t("team.auditLog.today", { time });
   if (days === 1) return t("team.auditLog.yesterday", { time });
   return `${d.toLocaleDateString(orgLocaleTag(), { day: "numeric", month: "short", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) })}, ${time}`;
@@ -47,8 +44,8 @@ export function AuditLogExplorer() {
   monthAgo.setMonth(monthAgo.getMonth() - 1);
   // US-TEAM-29: opened for one record ("Open in audit log" on a Team), its whole history shows.
   const [entityId, setEntityId] = useState(params.get("entityId") ?? "");
-  const [from, setFrom] = useState(entityId ? "" : isoDay(monthAgo));
-  const [to, setTo] = useState(isoDay(new Date()));
+  const [from, setFrom] = useState(entityId ? "" : toIsoDate(monthAgo));
+  const [to, setTo] = useState(toIsoDate(new Date()));
   const [person, setPerson] = useState(ALL);
   const [entityType, setEntityType] = useState(params.get("entityType") ?? ALL);
   const [action, setAction] = useState(ALL);

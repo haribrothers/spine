@@ -13,6 +13,43 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-26 — Tests: the web app's unit tests have 30 seconds each
+
+- The search palette's test took about 4 of its 5 seconds on CI, and failed when a machine was a little slower. The web tests now have the limit the API's have. Nothing they check has changed.
+
+### 2026-12-26 — Focus outlines are never cut off, and a slimmer scrollbar
+
+- **Focus outlines:** some boxes that clip or scroll cut off the outline of the control in focus: the left of every field in Submit expense, the sides of the Pipeline's cards, breadcrumb links, and account names on the dashboard. In a narrow window, list titles and the row of summary figures did too. Each now leaves room for the outline, and nothing moves on the page.
+- **Scrollbar:** every box that scrolls has the same slim, rounded scrollbar, in light and dark, that darkens under the pointer. It shows whenever there's more to scroll. Touch screens keep their own. The colours are new tokens, `scrollbar` and `scrollbar-hover`, at least 3:1 on every surface.
+- `ScrollArea` uses the same scrollbar, and shows it without waiting for the pointer.
+- **Tests:** `focus-rings.spec.ts` focuses every control on every page, in the Settings panes and in the dialogs opened from buttons and menus, and fails if any outline is cut. `scrollbar.contrast.test.ts` checks the colours. QA section 299.
+
+### 2026-12-26 — Fix: new records start in the business's currency
+
+- **What was wrong:** a new expense started in USD whatever the currency in Settings, because opening the form reset it to a fixed default. A lead added on a contact's page always did, and a quote made from that lead took it over. The other forms fell back to USD without saying so when the setting was slow or couldn't be read.
+- **Fix:** the business's currency is read once, with the page, and every form and total uses it (`useOrgCurrency` in `apps/web/src/lib/org-money-context.tsx`). If it can't be read, a form asks for a currency instead of saving in USD, and amounts show without a symbol.
+- **Also:** Job profitability with no jobs, and the notes about draft bills on Payables and retention on Receivables, no longer show $, pages already open follow a change in Settings, ₹ no longer appears as $ while a page loads, and the invoice reminder's sample email is in the business's currency. A currency picker always offers the business's currency, common or not.
+- Records already saved in USD aren't changed. Expenses in another currency are left out of the Expenses page's totals, so check recent ones.
+- **Tests:** `org-currency.test.tsx`, and `business-currency.spec.ts` with a business in INR. QA section 298.
+
+### 2026-12-25 — Fix: editing a job's milestones no longer removes the ones not yet billed
+
+- **What was wrong:** saving Edit milestones deleted every pending milestone and then tried to update the deleted rows, so the milestones already there disappeared and only new ones were kept. The activity still said "Milestones set".
+- **Fix:** only the pending milestones left out of the saved set are deleted. The others keep their id, and with it their history and photos.
+- Milestones already lost this way aren't brought back: add them again, or restore them from a backup.
+- **Tests:** `jobs-ownership.integration.test.ts` (edit one, drop one, add one), and `number-and-date-inputs.spec.ts` edits one in the browser. QA section 297.
+
+### 2026-12-25 — Fix: numbers can be typed and dates picked without surprises
+
+- **Amounts:** an amount field added its decimals after the first digit and moved the cursor to the end, so 1250 became 1.00. It now keeps what's typed and writes it in full when you leave the field. It can be emptied, and takes pasted amounts such as ₹1,250.50, 1,20,000 or 1.250,50.
+- **Quantity, discount and retention:** 1.05 became 15, because the zero after the point was lost. These fields use the new `NumberInput`, as do the numbering and document settings, which couldn't be emptied. Scrolling the page no longer changes a focused number.
+- **Dates:** a picked day was saved as the day before in time zones ahead of UTC (India, for one), on quotes, vendor bills, expenses, jobs, milestones and accounting periods, and shown as the day before in those behind it, on invoices too. Days are now read and written in one place, `apps/web/src/lib/dates.ts`.
+- **Fixed milestone amounts** in currencies without two decimals (JPY, KWD) were saved 100 times too large, or 10 times too small. They use the job's currency.
+- **Meetings:** typing a year in Start or End no longer blanks the field, and an empty one is asked for instead of failing.
+- **Cursor and lists:** the cursor stays put in the fields that change what's typed (number prefixes, HSN/SAC, GSTIN, currency), and the arrow keys can pick the second of two options with the same name.
+- Dates and amounts already saved wrong aren't changed: nothing tells them from ones meant that way. Check recent valid-until and due dates if you're ahead of UTC.
+- **Tests:** `typed-decimal.test.ts`, `typing.test.tsx` (key by key), `number-input.a11y.test.tsx`, `dates.test.ts`, and `number-and-date-inputs.spec.ts` in India and US time. `NumberInput` has its design-system page. QA section 297.
+
 ### 2026-12-25 — Tests: the nightly checks the images it builds, and a random failure
 
 - **Restore and upgrade checks:** once a version was published, `install.sh`'s pull replaced the images built from the commit with the published ones, so the nightly checked the last release. `restore-verify.sh` and `upgrade-verify.sh` now never pull Spine's own images, and fail if a container runs any other (`scripts/ci/built-images.sh`). `install.sh` and `upgrade.sh` are unchanged.

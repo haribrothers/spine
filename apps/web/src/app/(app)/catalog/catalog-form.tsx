@@ -19,6 +19,8 @@ import { apiClient } from "../../../lib/api-client";
 import { supplyClassForTax } from "../../../components/supply-type-field";
 import type { AccountsByType, CatalogItem, TaxGroupOption, TaxRateOption } from "./types";
 import { useT } from "../../../lib/i18n";
+import { currencyOptions } from "../../../lib/currencies";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 const NO_ACCOUNT = "none";
 const NO_TAX = "";
@@ -32,12 +34,6 @@ const NO_TAX = "";
  * (currencyCodeSchema), not an open-ended vocabulary — a currency missing
  * from this list should be added here, not typed ad hoc per item.
  */
-const COMMON_CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "INR", "AED", "SGD", "NZD", "ZAR"];
-
-interface CurrencyLocaleValue {
-  code: string;
-  locale: string;
-}
 
 /**
  * S-02.1/S-02.3 — create or edit a catalog item: name/unit/category, a
@@ -72,7 +68,10 @@ export function CatalogForm({
   const [description, setDescription] = useState(source?.description ?? "");
   const [unit, setUnit] = useState(source?.unit ?? "");
   const [category, setCategory] = useState(source?.category ?? "");
-  const [currency, setCurrency] = useState(source?.defaultPriceCurrency ?? "USD");
+  // The business's currency until another is chosen.
+  const orgCurrency = useOrgCurrency();
+  const [chosenCurrency, setCurrency] = useState<string | null>(source?.defaultPriceCurrency ?? null);
+  const currency = chosenCurrency ?? orgCurrency;
   const [priceAmount, setPriceAmount] = useState<bigint>(source ? BigInt(source.defaultPriceAmount) : 0n);
   const [taxSelection, setTaxSelection] = useState(() =>
     source?.defaultTaxRateId ? `rate:${source.defaultTaxRateId}` : source?.defaultTaxGroupId ? `group:${source.defaultTaxGroupId}` : NO_TAX,
@@ -113,19 +112,6 @@ export function CatalogForm({
       .catch(() => {});
   }, []);
 
-  // Pre-fill currency from org defaults, but only for a brand-new item — an
-  // existing item's own stored values always win (they may have been
-  // intentionally set differently from the org's current default).
-  useEffect(() => {
-    if (source) return;
-    apiClient
-      .get<{ key: string; value: CurrencyLocaleValue | null }>("/org/settings/currency")
-      .then((res) => {
-        if (res.value?.code) setCurrency(res.value.code);
-      })
-      .catch(() => {});
-  }, [source]);
-
   useEffect(() => {
     apiClient
       .get<AccountsByType>("/org/accounts")
@@ -150,6 +136,10 @@ export function CatalogForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!currency) {
+      setError(t("common.currency.choose"));
+      return;
+    }
     onSubmittingChange?.(true);
     setError(null);
     try {
@@ -198,10 +188,7 @@ export function CatalogForm({
   // The org's current default currency always appears even if it isn't in
   // the fixed common-currency list, so a non-default org default is still
   // selectable without falling back to free text.
-  const currencyOptions = useMemo(() => {
-    const codes = COMMON_CURRENCIES.includes(currency) ? COMMON_CURRENCIES : [currency, ...COMMON_CURRENCIES];
-    return codes.map((code) => ({ value: code, label: code }));
-  }, [currency]);
+  const currencies = useMemo(() => currencyOptions(currency, orgCurrency), [currency, orgCurrency]);
   const taxOptions = useMemo(
     () => [
       { value: NO_TAX, label: t("catalog.common.noTax") },
@@ -270,7 +257,7 @@ export function CatalogForm({
 
         <FormField label={t("catalog.form.currency")} required>
           {(field) => (
-            <Combobox {...field} options={currencyOptions} value={currency} onValueChange={setCurrency} />
+            <Combobox {...field} options={currencies} value={currency} onValueChange={setCurrency} />
           )}
         </FormField>
       </div>
@@ -281,7 +268,7 @@ export function CatalogForm({
           helperText={t("catalog.form.hsnSacHelper")}
           errorText={hsnSac && !isValidHsnSac(hsnSac) ? HSN_SAC_MESSAGE : undefined}
         >
-          {(field) => <Input {...field} inputMode="numeric" maxLength={8} value={hsnSac} onChange={(e) => setHsnSac(e.target.value.replace(/\D/g, ""))} />}
+          {(field) => <Input {...field} inputMode="numeric" maxLength={8} value={hsnSac} transform={(text) => text.replace(/\D/g, "")} onChange={(e) => setHsnSac(e.target.value)} />}
         </FormField>
       )}
 

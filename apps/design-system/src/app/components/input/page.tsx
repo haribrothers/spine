@@ -21,6 +21,8 @@ export default function InputPage() {
           items={[
             "Renders a native <input>, so all native attributes (type, autoComplete, pattern, …) pass through.",
             "An error prop switches the border to the overdue color, paired with FormField's inline error text.",
+            "transform rewrites the text as it's typed (upper case, digits only) and keeps the cursor in place; changing the text inside onChange sends the cursor to the end.",
+            "A native number field lets go of focus when the page is scrolled over it, so scrolling never changes its number. For a number the form keeps, use NumberInput.",
             "Consistent 40px height across every text-style field in the library (Input, Select, DatePicker trigger, Combobox trigger).",
           ]}
         />
@@ -36,6 +38,7 @@ export default () => <Input placeholder="Acme Contracting Ltd." />;`} />
         <ApiTable
           rows={[
             { prop: "error", type: "boolean", defaultValue: "false" },
+            { prop: "transform", type: "(text: string) => string" },
             { prop: "…", type: "standard <input> attributes" },
           ]}
         />

@@ -30,8 +30,8 @@ import { STATEMENT_DATE_FORMATS, restoreCsvFormula, parseStatementAmount, parseS
 import { apiClient } from "../../../lib/api-client";
 import { t, useT } from "../../../lib/i18n";
 import { formatMoney, orgLocaleTag } from "../../../lib/money";
+import { toIsoDate } from "../../../lib/dates";
 
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const day = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString(orgLocaleTag(), { month: "short", day: "numeric", year: "numeric" });
 const NONE = "__none__";
 
@@ -186,7 +186,7 @@ function OpeningBillDialog({ value, onClose, vendors, currency, onSaved }: { val
     }
     setSaving(true);
     setError(null);
-    const body = { contactId, billNumber: billNumber.trim(), billDate: iso(billDate), dueDate: iso(dueDate), amountDue: amount.toString() };
+    const body = { contactId, billNumber: billNumber.trim(), billDate: toIsoDate(billDate), dueDate: toIsoDate(dueDate), amountDue: amount.toString() };
     try {
       if (existing) await apiClient.put(`/opening-balances/bills/${existing.id}`, body);
       else await apiClient.post("/opening-balances/bills", body);

@@ -5,9 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle, TrendBarChart } from "@spine/
 import Link from "next/link";
 import { apiClient } from "../../../../lib/api-client";
 import { formatMoney } from "../../../../lib/money";
-import { useDashboardCurrency } from "../dashboard-currency";
 import { WidgetSkeleton } from "../dashboard-skeleton";
 import { useT } from "../../../../lib/i18n";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 /** One row per pipeline stage, in board order (US-CRM-19: the organisation's own stages). */
 interface StageSummaryRow {
@@ -27,8 +27,7 @@ interface StageSummaryRow {
  */
 export function PipelineByStageChart() {
   const t = useT();
-  const orgCurrency = useDashboardCurrency();
-  const currency = orgCurrency ?? "USD";
+  const currency = useOrgCurrency();
   const [rows, setRows] = useState<StageSummaryRow[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -64,7 +63,7 @@ export function PipelineByStageChart() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {!rows || !orgCurrency ? (
+        {!rows ? (
           <WidgetSkeleton kind="bars" rows={5} />
         ) : (
           <TrendBarChart data={chartData} orientation="horizontal" emptyState={t("dashboard.pipeline.empty")} />

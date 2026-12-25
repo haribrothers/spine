@@ -100,6 +100,7 @@ export const nav: TopLevelSection[] = [
           { title: "FloatingActionButton", href: "/components/floating-action-button" },
           { title: "Form", href: "/components/form" },
           { title: "MoneyInput", href: "/components/money-input" },
+          { title: "NumberInput", href: "/components/number-input" },
           { title: "OTPField", href: "/components/otp-field" },
           { title: "PasswordToggleField", href: "/components/password-toggle-field" },
           { title: "PasswordInput", href: "/components/password-input" },

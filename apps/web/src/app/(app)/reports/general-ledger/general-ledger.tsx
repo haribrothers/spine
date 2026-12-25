@@ -9,9 +9,10 @@ import type { GeneralLedgerAccount, GeneralLedgerReport } from "@spine/shared";
 import { apiClient } from "../../../../lib/api-client";
 import { formatMoney, orgLocaleTag } from "../../../../lib/money";
 import { ReportExportMenu } from "../../../../components/report-export-menu";
-import { iso, quarterStart, ReportTabs, useCurrency } from "../analysis-shared";
+import { iso, quarterStart, ReportTabs } from "../analysis-shared";
 import { filterSummary, RangeFilters, rangeSummary, ReportKpis, useReport } from "../report-kit";
 import { t, useT } from "../../../../lib/i18n";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 const shortDay = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString(orgLocaleTag(), { month: "short", day: "numeric" });
 
@@ -28,7 +29,7 @@ export const LEDGER_TABS = [
  */
 export function GeneralLedger() {
   const t = useT();
-  const currency = useCurrency();
+  const currency = useOrgCurrency();
   const [from, setFrom] = useState<Date>(quarterStart);
   const [to, setTo] = useState<Date>(() => new Date());
   const [accountIds, setAccountIds] = useState<string[]>([]);

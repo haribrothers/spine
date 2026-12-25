@@ -391,7 +391,7 @@ export function SearchPalette({
       pendingId={opening}
       toolbar={
         scopes.length > 1 || (phone && archivable) ? (
-          <div className="flex items-center gap-2 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden">
+          <div className="flex items-center gap-2 max-md:-mx-4 max-md:-my-1 max-md:overflow-x-auto max-md:px-4 max-md:py-1 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden">
             {scopes.length > 1 && (
               <ToggleGroup
                 type="single"

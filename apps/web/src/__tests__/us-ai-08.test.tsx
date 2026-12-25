@@ -4,6 +4,7 @@ import type { DocumentSuggestion } from "@spine/shared";
 import { planBillFill, type BillField } from "../app/(app)/vendor-bills/bill-ai-fill";
 import { BillAiReader } from "../app/(app)/vendor-bills/bill-ai-reader";
 import { blankLine } from "../app/(app)/vendor-bills/vendor-bill-line-editor";
+import { fromIsoDate } from "../lib/dates";
 
 const apex: DocumentSuggestion = {
   vendor: { contactId: "c-apex", name: "Apex Building Materials Pvt Ltd" },
@@ -23,12 +24,12 @@ const apex: DocumentSuggestion = {
   readAsImages: false,
 };
 
-const empty = { contactId: "", billNumber: "", currency: "USD", date: new Date("2026-10-17"), dueDate: undefined, placeOfSupply: null, lines: [blankLine()] };
+const empty = { contactId: "", billNumber: "", currency: "USD", date: fromIsoDate("2026-10-17"), dueDate: undefined, placeOfSupply: null, lines: [blankLine()] };
 
 describe("US-AI-08", () => {
   it("fills the header and the lines on a new bill — today's date and the default currency aren't entries", () => {
     const plan = planBillFill(empty, new Set(), apex);
-    expect(plan.header).toEqual({ contactId: "c-apex", billNumber: "ABM-20611", currency: "INR", date: new Date("2026-10-14"), dueDate: new Date("2026-11-13"), placeOfSupply: "29" });
+    expect(plan.header).toEqual({ contactId: "c-apex", billNumber: "ABM-20611", currency: "INR", date: fromIsoDate("2026-10-14"), dueDate: fromIsoDate("2026-11-13"), placeOfSupply: "29" });
     expect(plan.filled).toEqual(["vendor", "billNumber", "currency", "date", "dueDate", "placeOfSupply"]);
     expect(plan.lines).toHaveLength(2);
     expect(plan.lines![0]).toMatchObject({ catalogItemId: "item-cement", name: "OPC 53 cement — 50 kg bags", quantity: 400, unitPriceAmount: 41000n, taxGroupId: "gst18", accountId: "acc-5000", supplyClass: "taxable", hsnSac: "2523" });
@@ -39,9 +40,9 @@ describe("US-AI-08", () => {
 
   it("on a draft bill fills only empty fields and offers \"Replace my entries (<n>)\" for the rest", () => {
     const entered = new Set<BillField>(["vendor", "billNumber", "currency", "date"]);
-    const draft = { ...empty, contactId: "c-apex", billNumber: "ABM-2061", currency: "INR", date: new Date("2026-10-14"), lines: [{ ...blankLine(), name: "Cement", unitPriceAmount: 40000n }] };
+    const draft = { ...empty, contactId: "c-apex", billNumber: "ABM-2061", currency: "INR", date: fromIsoDate("2026-10-14"), lines: [{ ...blankLine(), name: "Cement", unitPriceAmount: 40000n }] };
     const plan = planBillFill(draft, entered, apex);
-    expect(plan.header).toEqual({ dueDate: new Date("2026-11-13"), placeOfSupply: "29" });
+    expect(plan.header).toEqual({ dueDate: fromIsoDate("2026-11-13"), placeOfSupply: "29" });
     expect(plan.kept).toEqual({ billNumber: "ABM-20611" });
     expect(plan.lines).toBeNull();
     expect(plan.keptLines).toHaveLength(2);

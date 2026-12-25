@@ -60,6 +60,7 @@ import { useLoadFailure } from "../../../lib/use-load-failure";
 import { t as translate, useT } from "../../../lib/i18n";
 import { usePhoneRecordMenu } from "../../../lib/phone-bar";
 import { MENU_ICONS } from "../../../lib/menu-icons";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 const TYPE_LABELS: Record<Contact["type"], string> = {
   customer: translate("contacts.common.typeCustomer"),
@@ -135,13 +136,7 @@ export function ContactDetail({ contactId }: { contactId: string }) {
   const [refundOpen, setRefundOpen] = useState(false);
   const [credit, setCredit] = useState<bigint>(0n);
   const [creditKey, setCreditKey] = useState(0);
-  const [currency, setCurrency] = useState("USD");
-  useEffect(() => {
-    apiClient
-      .get<{ value: { code: string } | null }>("/org/settings/currency")
-      .then((res) => setCurrency(res.value?.code ?? "USD"))
-      .catch(() => {});
-  }, []);
+  const currency = useOrgCurrency();
   useEffect(() => {
     if (!canRefund) return;
     loadCustomerCredit(contactId)

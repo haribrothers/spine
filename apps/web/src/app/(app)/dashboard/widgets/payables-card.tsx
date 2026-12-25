@@ -6,10 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@spine/ui";
 import type { Kpi } from "@spine/shared";
 import { apiClient } from "../../../../lib/api-client";
 import { formatMoney } from "../../../../lib/money";
-import { useDashboardCurrency } from "../dashboard-currency";
 import { WidgetSkeleton } from "../dashboard-skeleton";
 import { FigureTrio } from "./figure-trio";
 import { useT } from "../../../../lib/i18n";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 /**
  * US-DASH-21 (D-160) — `DashboardOwnerBooks` › Payables: total owed to
@@ -20,8 +20,7 @@ import { useT } from "../../../../lib/i18n";
 export function PayablesCard() {
   const t = useT();
   const [kpi, setKpi] = useState<Kpi | null | undefined>(undefined);
-  const orgCurrency = useDashboardCurrency();
-  const currency = orgCurrency ?? "USD";
+  const currency = useOrgCurrency();
 
   useEffect(() => {
     apiClient
@@ -48,7 +47,7 @@ export function PayablesCard() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {!kpi || !orgCurrency ? (
+        {!kpi ? (
           <WidgetSkeleton kind="figures" />
         ) : (
           <div className="flex flex-col gap-4">

@@ -7,11 +7,11 @@ import { Alert, AlertDescription, Button, Card, CardContent, CardDescription, Ca
 import { ReportToolbar } from "../../../../components/report-toolbar";
 import { FINANCIAL_STATEMENTS_NO_ACCESS } from "@spine/shared";
 import { formatMoney } from "../../../../lib/money";
-import { useCurrency } from "../analysis-shared";
 import { filterSummary, ReportFootnote, ReportKpis, useReport } from "../report-kit";
 import { useReportDetail } from "../report-shell";
 import type { Gstr1DocumentRange, Gstr1Problem, Gstr1Summary } from "./types";
 import { t, useT } from "../../../../lib/i18n";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 const MONTHS = [t("reports.gstr1.months.january"), t("reports.gstr1.months.february"), t("reports.gstr1.months.march"), t("reports.gstr1.months.april"), t("reports.gstr1.months.may"), t("reports.gstr1.months.june"), t("reports.gstr1.months.july"), t("reports.gstr1.months.august"), t("reports.gstr1.months.september"), t("reports.gstr1.months.october"), t("reports.gstr1.months.november"), t("reports.gstr1.months.december")];
@@ -80,7 +80,7 @@ function ProblemsPanel({ problems }: { problems: Gstr1Problem[] }) {
  */
 export function Gstr1View() {
   const t = useT();
-  const currency = useCurrency();
+  const currency = useOrgCurrency();
   const [filing, setFiling] = useState<Filing>("monthly");
   const options = useMemo(() => periodOptions(filing), [filing]);
   // The period just ended: last month, or last quarter.

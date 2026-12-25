@@ -37,15 +37,12 @@ import { saveOneOffLinesToCatalogue } from "../quotes/quote-builder";
 import { blankLine, computeLinePreview, QuoteLineEditor, type EditableQuoteLine } from "../quotes/quote-line-editor";
 import type { Invoice, InvoiceType, TaxGroupOption, TaxRateOption } from "./types";
 import { useT } from "../../../lib/i18n";
+import { fromIsoDate, toIsoDate } from "../../../lib/dates";
+import { currencyOptions } from "../../../lib/currencies";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
-const COMMON_CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "INR", "AED", "SGD", "NZD", "ZAR"];
 
 /** US-INV-33 — the due-date quick picks, in days after the issue date (0 is on receipt). */
-
-interface CurrencyLocaleValue {
-  code: string;
-  locale: string;
-}
 
 function toEditableLines(invoice: Invoice): EditableQuoteLine[] {
   if (!invoice.lines?.length) return [];
@@ -70,11 +67,6 @@ function toEditableLines(invoice: Invoice): EditableQuoteLine[] {
     }));
 }
 
-/** A picked day as "2026-11-09", without shifting it across time zones. */
-function toDay(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
 /**
  * The invoice builder (`/invoices/new`, and `/invoices/:id/edit` for a
  * draft). US-INV-33, US-INV-34 (D-217): the quote builder's compact rows
@@ -94,9 +86,12 @@ export function InvoiceBuilder({ invoice }: { invoice?: Invoice }) {
   const { dirty, touch, interactionProps, markSaved, leaveTo, setLeaveTo, leave } = useUnsavedGuard("invoiceBuilderGuard");
   const [contactId, setContactId] = useState(invoice?.contactId ?? "");
   const [type, setType] = useState<InvoiceType>(invoice?.type ?? "standard");
-  const [currency, setCurrency] = useState(invoice?.currency ?? "USD");
-  const [issueDate, setIssueDate] = useState<Date | undefined>(invoice?.issueDate ? new Date(invoice.issueDate) : undefined);
-  const [dueDate, setDueDate] = useState<Date | undefined>(invoice?.dueDate ? new Date(invoice.dueDate) : undefined);
+  // The business's currency until another is chosen.
+  const orgCurrency = useOrgCurrency();
+  const [chosenCurrency, setCurrency] = useState<string | null>(invoice?.currency ?? null);
+  const currency = chosenCurrency ?? orgCurrency;
+  const [issueDate, setIssueDate] = useState<Date | undefined>(invoice?.issueDate ? fromIsoDate(invoice.issueDate) : undefined);
+  const [dueDate, setDueDate] = useState<Date | undefined>(invoice?.dueDate ? fromIsoDate(invoice.dueDate) : undefined);
   const [dueDays, setDueDays] = useState(DEFAULT_INVOICE_DUE_DAYS);
   const [notes, setNotes] = useState(invoice?.notes ?? "");
   const [terms, setTerms] = useState(invoice?.termsAndConditions ?? "");
@@ -113,16 +108,6 @@ export function InvoiceBuilder({ invoice }: { invoice?: Invoice }) {
   const showToast = useToast();
   // US-INV-35: a duplicate opens here with ?duplicated=INV-0012 — dated today, due on the terms, and says where it came from.
   const duplicatedFrom = useRef(useSearchParams().get("duplicated"));
-
-  useEffect(() => {
-    if (invoice) return; // only pre-fill the org default currency for a brand-new invoice
-    apiClient
-      .get<{ key: string; value: CurrencyLocaleValue | null }>("/org/settings/currency")
-      .then((res) => {
-        if (res.value?.code) setCurrency(res.value.code);
-      })
-      .catch(() => {});
-  }, [invoice]);
 
   // US-INV-33: the business's payment terms; a new invoice starts due that many days after today.
   useEffect(() => {
@@ -165,10 +150,7 @@ export function InvoiceBuilder({ invoice }: { invoice?: Invoice }) {
     return { subtotal, tax, total };
   }, [lines, currency, taxRates, taxGroups]);
 
-  const currencyOptions = useMemo(() => {
-    const codes = COMMON_CURRENCIES.includes(currency) ? COMMON_CURRENCIES : [currency, ...COMMON_CURRENCIES];
-    return codes.map((code) => ({ value: code, label: code }));
-  }, [currency]);
+  const currencies = useMemo(() => currencyOptions(currency, orgCurrency), [currency, orgCurrency]);
 
   function buildPayload(rows: EditableQuoteLine[]) {
     return {
@@ -176,8 +158,8 @@ export function InvoiceBuilder({ invoice }: { invoice?: Invoice }) {
       placeOfSupply: pos.active ? pos.placeOfSupply : undefined,
       type,
       currency,
-      issueDate: issueDate ? toDay(issueDate) : null,
-      dueDate: dueDate ? toDay(dueDate) : null,
+      issueDate: issueDate ? toIsoDate(issueDate) : null,
+      dueDate: dueDate ? toIsoDate(dueDate) : null,
       notes: notes || null,
       termsAndConditions: terms || null,
       lines: rows.map((line, index) => ({
@@ -228,6 +210,10 @@ export function InvoiceBuilder({ invoice }: { invoice?: Invoice }) {
     setError(null);
     if (!contactId) {
       setError(t("invoices.builder.saveNeedsContact"));
+      return;
+    }
+    if (!currency) {
+      setError(t("common.currency.choose"));
       return;
     }
     setSaving(true);
@@ -281,7 +267,7 @@ export function InvoiceBuilder({ invoice }: { invoice?: Invoice }) {
           )}
         </FormField>
         <FormField label={t("invoices.builder.currency")} required>
-          {(field) => <Combobox id={field.id} options={currencyOptions} value={currency} onValueChange={touch(setCurrency)} aria-label={t("invoices.builder.currency")} />}
+          {(field) => <Combobox id={field.id} options={currencies} value={currency} onValueChange={touch(setCurrency)} aria-label={t("invoices.builder.currency")} />}
         </FormField>
         {pos.active ? (
           <PlaceOfSupplyField value={pos.placeOfSupply} onChange={touch(pos.setPlaceOfSupply)} source={pos.source} supplyType={pos.supplyType} exportUnderLut={pos.exportUnderLut} />

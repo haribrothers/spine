@@ -34,6 +34,7 @@ import { ActionError } from "../../../components/action-error";
 import { useT } from "../../../lib/i18n";
 import { PhoneMoreActions, useSelectMode } from "../../../lib/phone-bar";
 import { useIsPhone } from "../../../lib/use-is-phone";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 const STATUS_OPTIONS = (Object.keys(INVOICE_STATE_LABELS) as InvoiceState[]).map((value) => ({ value, label: INVOICE_STATE_LABELS[value] }));
 const ALL_CONTACTS = "__all__";
@@ -59,7 +60,6 @@ export function InvoicesExplorer() {
   const selectOverdue = searchParams.get("select") === "overdue";
   const [invoices, setInvoices] = useState<Invoice[] | null>(null);
   const [payments, setPayments] = useState<PaymentForStats[] | null>(null);
-  const [currency, setCurrency] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<{ title: string; message: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -106,10 +106,6 @@ export function InvoicesExplorer() {
 
   useEffect(() => {
     void load("first");
-    apiClient
-      .get<{ value: { code?: string } | null }>("/org/settings/currency")
-      .then((res) => setCurrency(res.value?.code ?? null))
-      .catch(() => {});
   }, [load]);
 
   // Back on the tab after 30 s or more, refresh quietly (D-210).
@@ -137,7 +133,7 @@ export function InvoicesExplorer() {
   }, [selectOverdue, invoices]);
 
   const today = useMemo(() => new Date(now), [now]);
-  const orgCurrency = currency ?? invoices?.[0]?.currency ?? "USD";
+  const orgCurrency = useOrgCurrency();
   const stats = useMemo(() => (invoices ? invoiceStats(invoices, orgCurrency, today) : null), [invoices, orgCurrency, today]);
   const paid = useMemo(() => (payments ? paidThisMonth(payments, orgCurrency, today) : null), [payments, orgCurrency, today]);
   const rows = useMemo(() => (invoices ? filterInvoices(invoices, state, today) : null), [invoices, state, today]);

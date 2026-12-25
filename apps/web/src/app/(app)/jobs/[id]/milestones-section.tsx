@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Alert, AlertDescription, Badge, Button, Card, DatePicker, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, FormField, Input, NativeSelect, Spinner, cn } from "@spine/ui";
+import { Alert, AlertDescription, Badge, Button, Card, DatePicker, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, FormField, Input, MoneyInput, NativeSelect, NumberInput, Spinner, cn } from "@spine/ui";
 import { Check, Circle, Flag, Lock, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { apiClient } from "../../../../lib/api-client";
 import { useT } from "../../../../lib/i18n";
@@ -15,6 +15,7 @@ import { billedByMilestones, inOrder, milestoneDueText } from "../job-page-state
 import { useCanOpen } from "../../../../components/section-link";
 import { MENU_ICONS } from "../../../../lib/menu-icons";
 import { useIsPhone } from "../../../../lib/use-is-phone";
+import { fromIsoDate, toIsoDate } from "../../../../lib/dates";
 const STATUS_BADGE_CLASS: Record<Milestone["status"], string> = {
   pending: "bg-draft-bg text-draft",
   completed: "bg-due-soon-bg text-due-soon",
@@ -213,25 +214,20 @@ export function MilestonesSection({
                   )}
                 </FormField>
                 <FormField label={row.amountType === "percent" ? t("jobs.milestones.percent") : t("jobs.milestones.amountIn", { currency: job.currency })} className="w-32">
-                  {(field) => (
-                    <Input
-                      {...field}
-                      type="number"
-                      min={0}
-                      value={row.amountType === "percent" ? row.amount : row.amount / 100}
-                      disabled={locked}
-                      onChange={(e) => {
-                        const raw = Number(e.target.value) || 0;
-                        updateRow(row.key, { amount: row.amountType === "percent" ? raw : Math.round(raw * 100) });
-                      }}
-                    />
-                  )}
+                  {(field) =>
+                    row.amountType === "percent" ? (
+                      <NumberInput {...field} max={100} value={row.amount} disabled={locked} onValueChange={(amount) => updateRow(row.key, { amount })} />
+                    ) : (
+                      // A fixed amount is kept in the currency's minor units, however many decimals it has.
+                      <MoneyInput {...field} value={BigInt(Math.round(row.amount))} currency={job.currency} disabled={locked} onValueChange={(amount) => updateRow(row.key, { amount: Number(amount) })} />
+                    )
+                  }
                 </FormField>
                 <FormField label={t("jobs.milestones.dueDate")} className="w-40">
                   {() => (
                     <DatePicker
-                      value={row.dueDate ? new Date(row.dueDate) : undefined}
-                      onChange={(d) => updateRow(row.key, { dueDate: d.toISOString().slice(0, 10) })}
+                      value={row.dueDate ? fromIsoDate(row.dueDate) : undefined}
+                      onChange={(d) => updateRow(row.key, { dueDate: toIsoDate(d) })}
                     />
                   )}
                 </FormField>

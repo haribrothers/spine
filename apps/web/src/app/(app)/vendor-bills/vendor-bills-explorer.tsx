@@ -35,6 +35,7 @@ import {
 } from "./vendor-bill-state";
 import type { ContactOption, VendorBill } from "./types";
 import { useSelectMode, PhoneMoreActions } from "../../../lib/phone-bar";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 const ALL_VENDORS = "__all__";
 const STATE_OPTIONS = BILL_STATES.map((s) => ({ value: s, label: BILL_STATE_LABELS[s] }));
@@ -62,7 +63,6 @@ export function VendorBillsExplorer() {
   const [state, setState] = useState<VendorBillsListState>(() => parseVendorBillsState(new URLSearchParams(searchParams.toString())));
   const [bills, setBills] = useState<VendorBill[] | null>(null);
   const [contacts, setContacts] = useState<ContactOption[]>([]);
-  const [currency, setCurrency] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<{ title: string; message: string } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -117,10 +117,6 @@ export function VendorBillsExplorer() {
       .get<ContactOption[]>("/contacts?picker=1&type=vendor&type=both")
       .then(setContacts)
       .catch(() => {});
-    apiClient
-      .get<{ value: { code?: string } | null }>("/org/settings/currency")
-      .then((res) => setCurrency(res.value?.code ?? null))
-      .catch(() => {});
   }, []);
 
   // Back on the tab after 30 s or more, refresh quietly (D-210).
@@ -140,7 +136,7 @@ export function VendorBillsExplorer() {
   }, []);
 
   const today = useMemo(() => new Date(now), [now]);
-  const orgCurrency = currency ?? bills?.[0]?.currency ?? "USD";
+  const orgCurrency = useOrgCurrency();
   const stats = useMemo(() => (bills ? billStats(bills, orgCurrency, today) : null), [bills, orgCurrency, today]);
   const rows = useMemo(() => {
     if (!bills) return null;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Button, Checkbox, Combobox, Input, MoneyInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@spine/ui";
+import { Button, Checkbox, Combobox, Input, MoneyInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, NumberInput } from "@spine/ui";
 import { computeDocumentLine, itemTaxFor, type SupplyClass, type SupplyType, type TaxRate as ComputeTaxRate } from "@spine/shared";
 import { LineTaxWarning } from "../../../../components/place-of-supply";
 import { lineTaxPercent, showsSupplyType, SupplyTypeField, withSupplyClass } from "../../../../components/supply-type-field";
@@ -322,27 +322,19 @@ function ItemLineFields({
       />
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         <FieldLabel label={t("jobs.lineEditor.qty")}>
-          <Input
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="0.01"
-            value={String(line.quantity)}
-            onChange={(e) => onChange({ quantity: Number(e.target.value) || 0 })}
+          <NumberInput
+            value={line.quantity}
+            onValueChange={(v) => onChange({ quantity: v })}
           />
         </FieldLabel>
         <FieldLabel label={t("jobs.lineEditor.unitPrice")}>
           <MoneyInput value={line.unitPriceAmount} onValueChange={(v) => onChange({ unitPriceAmount: v })} currency={currency} />
         </FieldLabel>
         <FieldLabel label={t("jobs.lineEditor.discount")}>
-          <Input
-            type="number"
-            inputMode="decimal"
-            min={0}
+          <NumberInput
             max={100}
-            step="0.01"
-            value={String(line.discountPercentage)}
-            onChange={(e) => onChange({ discountPercentage: Number(e.target.value) || 0 })}
+            value={line.discountPercentage}
+            onValueChange={(v) => onChange({ discountPercentage: v })}
           />
         </FieldLabel>
         <FieldLabel label={t("jobs.lineEditor.lineTotal")}>

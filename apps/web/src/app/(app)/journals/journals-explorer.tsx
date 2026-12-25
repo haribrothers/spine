@@ -33,15 +33,16 @@ import { JournalDialog } from "./journal-dialog";
 import { ReportExportMenu } from "../../../components/report-export-menu";
 import { PhoneMoreActions } from "../../../lib/phone-bar";
 import { PrintHeader, PrintRangeProvider } from "../../../components/print-header";
+import { toIsoDate } from "../../../lib/dates";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const day = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString(orgLocaleTag(), { month: "short", day: "numeric", year: "numeric" });
 
 /** The start of the current financial year (Settings › Financial year). */
 function financialYearStart(start: { month: number; day: number }): string {
   const today = new Date();
   const thisYear = new Date(today.getFullYear(), start.month - 1, start.day);
-  return iso(thisYear <= today ? thisYear : new Date(today.getFullYear() - 1, start.month - 1, start.day));
+  return toIsoDate(thisYear <= today ? thisYear : new Date(today.getFullYear() - 1, start.month - 1, start.day));
 }
 
 /**
@@ -54,7 +55,7 @@ export function JournalsExplorer() {
   const router = useRouter();
   const isOwner = useMyRole() === "owner";
   const [rows, setRows] = useState<ManualJournal[] | null>(null);
-  const [currency, setCurrency] = useState("USD");
+  const currency = useOrgCurrency();
   const [yearStart, setYearStart] = useState(() => `${new Date().getFullYear()}-01-01`);
   const [status, setStatus] = useState<"all" | "posted" | "reversed">("all");
   const [from, setFrom] = useState<Date | undefined>();
@@ -70,10 +71,6 @@ export function JournalsExplorer() {
   useEffect(() => {
     load();
     apiClient
-      .get<{ value: { code: string } | null }>("/org/settings/currency")
-      .then((res) => res.value?.code && setCurrency(res.value.code))
-      .catch(() => {});
-    apiClient
       .get<{ value: { month: number; day: number } | null }>("/org/settings/financial_year_start")
       .then((res) => res.value && setYearStart(financialYearStart(res.value)))
       .catch(() => {});
@@ -82,7 +79,7 @@ export function JournalsExplorer() {
   const filtered = useMemo(
     () =>
       (rows ?? []).filter(
-        (j) => (status === "all" || j.status === status) && (!from || j.date >= iso(from)) && (!to || j.date <= iso(to)),
+        (j) => (status === "all" || j.status === status) && (!from || j.date >= toIsoDate(from)) && (!to || j.date <= toIsoDate(to)),
       ),
     [rows, status, from, to],
   );
@@ -92,8 +89,8 @@ export function JournalsExplorer() {
   // US-OPS-57: a chip for each filter that's on, with × to remove it (on a phone).
   const filterChips: FilterChip[] = [
     ...(status !== "all" ? [{ key: "status", label: status === "posted" ? t("journals.list.posted") : t("journals.list.reversed"), onRemove: () => setStatus("all") }] : []),
-    ...(from ? [{ key: "from", label: t("journals.list.fromChip", { date: day(iso(from)) }), onRemove: () => setFrom(undefined) }] : []),
-    ...(to ? [{ key: "to", label: t("journals.list.toChip", { date: day(iso(to)) }), onRemove: () => setTo(undefined) }] : []),
+    ...(from ? [{ key: "from", label: t("journals.list.fromChip", { date: day(toIsoDate(from)) }), onRemove: () => setFrom(undefined) }] : []),
+    ...(to ? [{ key: "to", label: t("journals.list.toChip", { date: day(toIsoDate(to)) }), onRemove: () => setTo(undefined) }] : []),
   ];
   const clearAll = () => {
     setStatus("all");
@@ -173,7 +170,7 @@ export function JournalsExplorer() {
           </FilterSheet>
           <div className="ml-auto flex items-center gap-3">
             <PhoneMoreActions>
-              <ReportExportMenu path={`/manual-journals?status=${status}${from ? `&from=${iso(from)}` : ""}${to ? `&to=${iso(to)}` : ""}`} search={search} />
+              <ReportExportMenu path={`/manual-journals?status=${status}${from ? `&from=${toIsoDate(from)}` : ""}${to ? `&to=${toIsoDate(to)}` : ""}`} search={search} />
             </PhoneMoreActions>
             {isOwner && (
               <FloatingActionButton>

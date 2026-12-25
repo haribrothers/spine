@@ -44,6 +44,7 @@ import { NoAccess } from "../../../components/no-access";
 import { formatDay, fromIsoDate, toIsoDate } from "./dates";
 import { StatementImportDialog } from "./statement-import-dialog";
 import { ReconcileCreateDrawer } from "./reconcile-create-drawer";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 type Matches = ReconciliationView["matches"];
 type Exclusions = { statementLineId: string; note: string }[];
@@ -73,7 +74,7 @@ export function ReconcileAccount({ accountId }: { accountId: string }) {
   const [finished, setFinished] = useState<{ endDate: string } | null>(null);
   const [rec, setRec] = useState<ReconciliationView | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [currency, setCurrency] = useState("USD");
+  const currency = useOrgCurrency();
   const [endDate, setEndDate] = useState<Date>(new Date());
   const [closingText, setClosingText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -110,14 +111,12 @@ export function ReconcileAccount({ accountId }: { accountId: string }) {
 
   const load = useCallback(async () => {
     try {
-      const [accounts, open, settings] = await Promise.all([
+      const [accounts, open] = await Promise.all([
         apiClient.get<MoneyAccount[]>("/money-accounts"),
         apiClient.get<{ id: string }[]>(`/bank-reconciliations?moneyAccountId=${accountId}&status=in_progress`),
-        apiClient.get<{ value: { code: string } | null }>("/org/settings/currency").catch(() => ({ value: null })),
       ]);
       setAccounts(accounts);
       setAccount(accounts.find((a) => a.id === accountId) ?? null);
-      if (settings.value?.code) setCurrency(settings.value.code);
       if (open[0]) applyView(await apiClient.get<ReconciliationView>(`/bank-reconciliations/${open[0].id}`));
       else {
         setRec(null);
@@ -126,7 +125,7 @@ export function ReconcileAccount({ accountId }: { accountId: string }) {
         setStatementEnd(end);
         if (end) {
           setEndDate(fromIsoDate(end.date));
-          setClosingText(formatMoney(BigInt(end.closingBalance), settings.value?.code ?? "USD"));
+          setClosingText(formatMoney(BigInt(end.closingBalance), currency));
         }
       }
     } catch (err) {

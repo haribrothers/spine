@@ -14,11 +14,11 @@ import {
 import type { MoneyInOutReport } from "@spine/shared";
 import { apiClient } from "../../../../lib/api-client";
 import { minorUnitExponent } from "@spine/shared/money";
-import { formatMoney, orgLocaleTag } from "../../../../lib/money";
-import { useDashboardCurrency } from "../dashboard-currency";
+import { formatMoney, moneyAxisFormat } from "../../../../lib/money";
 import { WidgetSkeleton } from "../dashboard-skeleton";
 import { useDashboardBasis } from "../dashboard-basis";
 import { useT } from "../../../../lib/i18n";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 /** The minus sign before a negative net (a symbol, not copy). */
 const MINUS = "−";
@@ -51,8 +51,7 @@ function monthName(key: string): string {
 export function MoneyInOutChart() {
   const t = useT();
   const [months, setMonths] = useState<Range>(12);
-  const orgCurrency = useDashboardCurrency();
-  const currency = orgCurrency ?? "USD";
+  const currency = useOrgCurrency();
   const [report, setReport] = useState<MoneyInOutReport | null>(null);
   const [failed, setFailed] = useState(false);
   // US-DASH-26 (D-179) — Accrual: income and expenses; Cash: money in and out.
@@ -76,12 +75,7 @@ export function MoneyInOutChart() {
   if (failed) return null;
 
   const scale = 10 ** minorUnitExponent(currency);
-  const compact = new Intl.NumberFormat(orgLocaleTag(), {
-    style: "currency",
-    currency,
-    notation: "compact",
-    maximumFractionDigits: 0,
-  });
+  const compact = moneyAxisFormat(currency);
   const money = (minor: string | bigint) =>
     formatMoney(BigInt(minor), currency);
   const rangeLabel = t("dashboard.moneyInOut.rangeLabel", { months });
@@ -113,7 +107,7 @@ export function MoneyInOutChart() {
         </ToggleGroup>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {!report || !orgCurrency ? (
+        {!report ? (
           <WidgetSkeleton kind="chart" />
         ) : !report.hasActivity ? (
           <p className="flex h-48 items-center justify-center text-center text-[13px] text-on-surface-muted">

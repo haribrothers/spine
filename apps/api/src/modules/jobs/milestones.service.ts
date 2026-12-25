@@ -2,7 +2,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from "@nes
 import type { completeMilestoneSchema, setMilestonesSchema } from "@spine/shared";
 import { ZERO, decimal, linkInUse, linkUploadFirst, multiplyMinor, percentOfMinor, plus } from "@spine/shared";
 import { assertLinkable } from "../files/files.service";
-import { and, eq, inArray, lte } from "drizzle-orm";
+import { and, eq, inArray, lte, notInArray } from "drizzle-orm";
 import type { z } from "zod";
 import { DATABASE } from "../../db/db.module";
 import type { Database, Transaction } from "../../db/client";
@@ -176,7 +176,11 @@ export class MilestonesService {
     await this.db.transaction(async (tx) => {
       const existingById = new Map(existing.map((m) => [m.id, m]));
 
-      await tx.delete(milestones).where(and(eq(milestones.jobId, jobId), eq(milestones.status, "pending")));
+      // Only the pending milestones left out of the set go: one sent back with its id is updated below, so its row has to stay.
+      const keptIds = resolved.flatMap((m) => (m.id && existingById.has(m.id) ? [m.id] : []));
+      await tx
+        .delete(milestones)
+        .where(and(eq(milestones.jobId, jobId), eq(milestones.status, "pending"), keptIds.length ? notInArray(milestones.id, keptIds) : undefined));
 
       for (const m of resolved) {
         if (m.id && existingById.has(m.id)) {

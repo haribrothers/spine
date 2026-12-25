@@ -44,17 +44,10 @@ import { formatMoney } from "../../../../lib/money";
 import { ContactPicker } from "../contact-picker";
 import { blankLine, computeLinePreview, InvoiceLineEditor, type EditableInvoiceLine } from "../invoice-line-editor";
 import { t, useT } from "../../../../lib/i18n";
+import { fromIsoDate, toIsoDate } from "../../../../lib/dates";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 type Ends = "never" | "on_date" | "after_count";
-
-/** A local calendar date as `YYYY-MM-DD` (never via UTC, which can shift the day). */
-function toIsoDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-function fromIsoDate(value: string): Date {
-  return new Date(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10)));
-}
 
 function toEditableLines(schedule: RecurringInvoice): EditableInvoiceLine[] {
   return schedule.lines.map((line) => ({
@@ -105,7 +98,10 @@ export function RecurringInvoiceDialog({
   const t = useT();
   const [name, setName] = useState("");
   const [contactId, setContactId] = useState("");
-  const [currency, setCurrency] = useState("USD");
+  // The business's currency until another is chosen.
+  const orgCurrency = useOrgCurrency();
+  const [chosenCurrency, setCurrency] = useState<string | null>(null);
+  const currency = chosenCurrency ?? orgCurrency;
   const [frequency, setFrequency] = useState<RecurringFrequency>("monthly");
   const [dayRule, setDayRule] = useState("1");
   const [startsOn, setStartsOn] = useState<Date | undefined>(new Date());
@@ -155,10 +151,7 @@ export function RecurringInvoiceDialog({
     setMode("issue_and_email");
     setLines([blankLine()]);
     setEditingLines(true);
-    apiClient
-      .get<{ value: { code?: string } | null }>("/org/settings/currency")
-      .then((res) => res.value?.code && setCurrency(res.value.code))
-      .catch(() => {});
+    setCurrency(null);
   }, [open, schedule]);
 
   const dayOptions = useMemo(() => recurringDayOptions(frequency), [frequency]);
@@ -172,6 +165,10 @@ export function RecurringInvoiceDialog({
 
   async function handleSave() {
     setError(null);
+    if (!currency) {
+      setError(t("common.currency.notLoaded"));
+      return;
+    }
     const found: Record<string, string> = {};
     const today = toIsoDate(new Date());
     const starts = startsOn ? toIsoDate(startsOn) : "";

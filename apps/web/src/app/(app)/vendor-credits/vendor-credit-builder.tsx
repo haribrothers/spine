@@ -25,8 +25,10 @@ import { VendorBillLines } from "../vendor-bills/vendor-bill-lines";
 import type { JobOption, TaxGroupOption, TaxRateOption, VendorBill, VendorBillLine } from "../vendor-bills/types";
 import { CREDIT_STATE_LABELS, creditRecordedToast, creditState } from "./vendor-credit-state";
 import type { VendorCredit } from "./types";
+import { toIsoDate } from "../../../lib/dates";
+import { currencyOptions } from "../../../lib/currencies";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
-const COMMON_CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "INR", "AED", "SGD", "NZD", "ZAR"];
 const NO_JOB = "__none__";
 const NO_BILL = "__none__";
 
@@ -57,7 +59,6 @@ function toEditable(lines: LineSource[]): EditableVendorBillLine[] {
 /** Whether any line has something typed in, so copying a bill's lines would lose it. */
 const hasEntered = (lines: EditableVendorBillLine[]) => lines.some((l) => l.name.trim() || l.unitPriceAmount > 0n || l.description.trim());
 
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /**
  * US-PUR-24/US-PUR-39 (D-226) — `VendorCreditBuilder`, on the bill
@@ -81,7 +82,10 @@ export function VendorCreditBuilder({ credit, fromBill }: { credit?: VendorCredi
   const [vendorReference, setVendorReference] = useState(credit?.vendorReference ?? "");
   const [billId, setBillId] = useState(credit?.billId ?? fromBill?.id ?? NO_BILL);
   const [jobId, setJobId] = useState(credit?.jobId ?? fromBill?.jobId ?? NO_JOB);
-  const [currency, setCurrency] = useState(credit?.currency ?? fromBill?.currency ?? "USD");
+  // The business's currency until another is chosen.
+  const orgCurrency = useOrgCurrency();
+  const [chosenCurrency, setCurrency] = useState<string | null>(credit?.currency ?? fromBill?.currency ?? null);
+  const currency = chosenCurrency ?? orgCurrency;
   const [date, setDate] = useState<Date | undefined>(credit?.date ? new Date(`${credit.date.slice(0, 10)}T00:00:00`) : new Date());
   const [notes, setNotes] = useState(credit?.notes ?? "");
   const [lines, setLines] = useState<EditableVendorBillLine[]>(credit?.lines?.length ? toEditable(credit.lines) : fromBill?.lines?.length ? toEditable(fromBill.lines) : [blankLine()]);
@@ -105,13 +109,7 @@ export function VendorCreditBuilder({ credit, fromBill }: { credit?: VendorCredi
     apiClient.get<TaxGroupOption[]>("/tax-groups").then(setTaxGroups).catch(() => {});
     apiClient.get<JobOption[]>("/jobs?picker=1").then(setJobs).catch(() => {});
     apiClient.get<{ id: string; name: string }[]>("/contacts?picker=1&type=vendor&type=both").then(setVendors).catch(() => {});
-    if (!credit && !fromBill) {
-      apiClient
-        .get<{ value: { code: string } | null }>("/org/settings/currency")
-        .then((res) => res.value?.code && setCurrency(res.value.code))
-        .catch(() => {});
-    }
-  }, [credit, fromBill]);
+  }, []);
 
   useEffect(() => {
     if (!contactId) {
@@ -183,7 +181,7 @@ export function VendorCreditBuilder({ credit, fromBill }: { credit?: VendorCredi
   const billOptions = [{ value: NO_BILL, label: t("vendorCredits.builder.noBill") }, ...bills.map((b) => ({ value: b.id, label: `${b.billNumber} · ${calendarDate(b.date.slice(0, 10), today, locale)}` }))];
   if (fromBill && !bills.some((b) => b.id === fromBill.id)) billOptions.push({ value: fromBill.id, label: `${fromBill.billNumber} · ${calendarDate(fromBill.date.slice(0, 10), today, locale)}` });
   const jobOptions = [{ value: NO_JOB, label: t("vendorCredits.builder.noJob") }, ...jobs.map((j) => ({ value: j.id, label: j.name }))];
-  const currencyOptions = (COMMON_CURRENCIES.includes(currency) ? COMMON_CURRENCIES : [currency, ...COMMON_CURRENCIES]).map((c) => ({ value: c, label: c }));
+  const currencies = currencyOptions(currency, orgCurrency);
 
   function validate(): boolean {
     setError(null);
@@ -193,6 +191,10 @@ export function VendorCreditBuilder({ credit, fromBill }: { credit?: VendorCredi
     }
     if (!vendorReference.trim()) {
       setError(t("vendorCredits.builder.enterReference"));
+      return false;
+    }
+    if (!currency) {
+      setError(t("common.currency.choose"));
       return false;
     }
     return true;
@@ -206,7 +208,7 @@ export function VendorCreditBuilder({ credit, fromBill }: { credit?: VendorCredi
       billId: billId === NO_BILL ? null : billId,
       jobId: jobId === NO_JOB ? null : jobId,
       currency,
-      date: iso(date ?? new Date()),
+      date: toIsoDate(date ?? new Date()),
       notes: notes || null,
       lines: lines.map((line, index) => ({
         type: line.type,
@@ -297,7 +299,7 @@ export function VendorCreditBuilder({ credit, fromBill }: { credit?: VendorCredi
           {(field) => <Combobox id={field.id} aria-label={t("vendorCredits.builder.againstBill")} options={billOptions} value={billId} onValueChange={(v) => void chooseBill(v)} disabled={!contactId} />}
         </FormField>
         <FormField label={t("vendorCredits.builder.currency")} required>
-          {(field) => <Combobox id={field.id} options={currencyOptions} value={currency} onValueChange={touch(setCurrency)} aria-label={t("vendorCredits.builder.currency")} />}
+          {(field) => <Combobox id={field.id} options={currencies} value={currency} onValueChange={touch(setCurrency)} aria-label={t("vendorCredits.builder.currency")} />}
         </FormField>
         {dup && (
           <Alert variant="warning" className="sm:col-span-2 xl:col-span-4" data-testid="credit-duplicate-warning">

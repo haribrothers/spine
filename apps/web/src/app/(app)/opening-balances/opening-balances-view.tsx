@@ -11,6 +11,7 @@ import { OpeningInvoicesTab } from "./opening-invoices-tab";
 import { OpeningBillsTab } from "./opening-bills-tab";
 import { VendorCreditTab } from "./vendor-credit-tab";
 import { ReviewTab } from "./review-tab";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 /**
  * US-RPT-16–US-RPT-19 — `OpeningBalances`: the account balances on the
@@ -20,7 +21,7 @@ import { ReviewTab } from "./review-tab";
 export function OpeningBalancesView() {
   const t = useT();
   const [view, setView] = useState<View | null>(null);
-  const [currency, setCurrency] = useState("USD");
+  const currency = useOrgCurrency();
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -32,10 +33,6 @@ export function OpeningBalancesView() {
 
   useEffect(() => {
     load();
-    apiClient
-      .get<{ value: { code: string } | null }>("/org/settings/currency")
-      .then((res) => res.value?.code && setCurrency(res.value.code))
-      .catch(() => {});
   }, [load]);
 
   return (

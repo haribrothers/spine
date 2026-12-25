@@ -126,7 +126,7 @@ export class InvoiceRemindersService {
           locale: brand.locale,
           contactName: "Alan Brooks",
           number: "INV-0000",
-          currency: "USD",
+          currency: brand.currency ?? "USD",
           total: 454_250n,
           retention: 0n,
           balanceDue: 454_250n,

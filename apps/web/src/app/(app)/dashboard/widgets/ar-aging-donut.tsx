@@ -5,9 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, DonutChart }
 import Link from "next/link";
 import { apiClient } from "../../../../lib/api-client";
 import { formatMoney, formatMoneyCompact } from "../../../../lib/money";
-import { useDashboardCurrency } from "../dashboard-currency";
 import { WidgetSkeleton } from "../dashboard-skeleton";
 import { t as translate, useT } from "../../../../lib/i18n";
+import { useOrgCurrency } from "../../../../lib/org-money-context";
 
 type AgingBucket = "current" | "0-30" | "31-60" | "61-90" | "90+";
 
@@ -46,8 +46,7 @@ const BUCKET_COLORS: Record<AgingBucket, string> = {
  */
 export function ArAgingDonut() {
   const t = useT();
-  const orgCurrency = useDashboardCurrency();
-  const currency = orgCurrency ?? "USD";
+  const currency = useOrgCurrency();
   const [report, setReport] = useState<ReceivablesReport | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -80,14 +79,14 @@ export function ArAgingDonut() {
             {t("dashboard.common.viewAll")}
           </Link>
         </CardTitle>
-        {report && orgCurrency && (
+        {report && (
           <CardDescription data-testid="aging-total">
             {t("dashboard.arAging.total")} <span className="font-semibold tabular-nums text-on-surface">{money(report.totalOutstanding)}</span>
           </CardDescription>
         )}
       </CardHeader>
       <CardContent>
-        {!report || !orgCurrency ? (
+        {!report ? (
           <WidgetSkeleton kind="ring" />
         ) : (
           <DonutChart segments={segments} centerLabel={formatMoneyCompact(report.totalOutstanding, currency)} emptyState={t("dashboard.arAging.empty")} />

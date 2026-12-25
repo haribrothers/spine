@@ -7,10 +7,10 @@ import { Card, Sparkline, cn } from "@spine/ui";
 import { kpiChange, type Kpi, type KpiKey } from "@spine/shared";
 import { apiClient } from "../../../lib/api-client";
 import { useDashboardBasis } from "./dashboard-basis";
-import { useDashboardCurrency } from "./dashboard-currency";
 import { KpiSkeleton } from "./dashboard-skeleton";
 import { formatMoney } from "../../../lib/money";
 import { useT } from "../../../lib/i18n";
+import { useOrgCurrency } from "../../../lib/org-money-context";
 
 /** Where each card opens (US-DASH-14). */
 const KPI_HREF: Record<KpiKey, string> = {
@@ -55,7 +55,7 @@ function figureSize(text: string): string {
 export function KpiRow() {
   const t = useT();
   const [kpis, setKpis] = useState<Kpi[] | null>(null);
-  const currency = useDashboardCurrency();
+  const currency = useOrgCurrency();
   const { basis, ready } = useDashboardBasis();
 
   useEffect(() => {
@@ -70,7 +70,7 @@ export function KpiRow() {
   // US-OPS-14: two per row on a phone.
   const grid = "grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 wide-plus:grid-cols-2 wide-plus:@[62rem]:grid-cols-4";
 
-  if (!kpis || !currency) {
+  if (!kpis) {
     return (
       <div className={grid} data-testid="kpi-row-loading">
         {[0, 1, 2, 3].map((i) => (

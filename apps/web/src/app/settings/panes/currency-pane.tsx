@@ -7,12 +7,14 @@ import { CurrencyLocaleStep, type CurrencyLocaleValue } from "../../onboarding/s
 import { useSettingsValue } from "../use-settings-value";
 import { SavedToast } from "../saved-toast";
 import { useT } from "../../../lib/i18n";
+import { useSetOrgMoney } from "../../../lib/org-money-context";
 
 /** Relocated from the old routed `settings/currency/page.tsx` — content/logic unchanged. */
 export function CurrencyPane() {
   const t = useT();
   const { value, ready } = useSettingsValue<CurrencyLocaleValue>("currency", { code: "USD", locale: "en-US" });
   const [saved, setSaved] = useState(false);
+  const setOrgMoney = useSetOrgMoney();
 
   if (!ready) {
     return (
@@ -33,6 +35,7 @@ export function CurrencyPane() {
         saveLabel={t("settings.common.save")}
         onSave={async (v) => {
           await apiClient.put("/org/settings/currency", { value: v });
+          setOrgMoney({ currency: v.code, locale: v.locale });
           setSaved(true);
         }}
       />
