@@ -188,7 +188,7 @@ export function DocumentSample(props: DocumentSampleOptions) {
                       </tbody>
                     </table>
                   )}
-                  {props.amountInWords && <p className="italic text-on-surface-muted" data-testid="document-sample-words">{amountInWords(TOTAL, currency)}</p>}
+                  {props.amountInWords && currency && <p className="italic text-on-surface-muted" data-testid="document-sample-words">{amountInWords(TOTAL, currency)}</p>}
                 </div>
                 <dl className="grid w-48 shrink-0 grid-cols-[1fr_auto] gap-x-4 gap-y-1">
                   <dt className="text-on-surface-muted">{t("settings.documentSample.subtotal")}</dt>
@@ -226,7 +226,7 @@ export function DocumentSample(props: DocumentSampleOptions) {
                   <span>{t("settings.documentSample.paidAgainst", { number: NUMBERS.invoice })}</span>
                   <span>{money(TOTAL)}</span>
                 </div>
-                {props.amountInWords && <p className="italic text-on-surface-muted">{amountInWords(TOTAL, currency)}</p>}
+                {props.amountInWords && currency && <p className="italic text-on-surface-muted">{amountInWords(TOTAL, currency)}</p>}
               </div>
             )}
 

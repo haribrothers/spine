@@ -1,14 +1,18 @@
-import { render, screen } from "@testing-library/react";
+import { render as rtlRender, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../app/settings/use-settings-value", () => ({
   useSettingsValue: (key: string, fallback: unknown) => ({
-    value: key === "business_profile" ? { name: "Riverstone Builders" } : key === "branding" ? { documentColor: "#0D6E6E", documentFooter: "Licensed builder 4471" } : key === "currency" ? { code: "INR" } : fallback,
+    value: key === "business_profile" ? { name: "Riverstone Builders" } : key === "branding" ? { documentColor: "#0D6E6E", documentFooter: "Licensed builder 4471" } : fallback,
     ready: true,
   }),
 }));
 
 import { DocumentSample, type DocumentSampleOptions } from "../app/settings/panes/document-sample";
+import { OrgMoneyProvider } from "../lib/org-money-context";
+
+/** In a business whose currency is INR. */
+const render = (ui: React.ReactElement) => rtlRender(<OrgMoneyProvider currency="INR" locale="en-IN">{ui}</OrgMoneyProvider>);
 
 const base: DocumentSampleOptions = {
   type: "invoice",
