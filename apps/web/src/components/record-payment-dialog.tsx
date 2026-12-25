@@ -32,7 +32,8 @@ import { formatMoney, orgLocaleTag } from "../lib/money";
 import { ContactPicker } from "../app/(app)/payments/contact-picker";
 import { PAYMENT_METHOD_LABELS, type Payment, type PaymentMethod } from "../app/(app)/payments/types";
 import { MoneyAccountPicker } from "./money-account-picker";
-import { localIsoDate, prefillDate, type StatementPrefill } from "./statement-prefill";
+import { prefillDate, type StatementPrefill } from "./statement-prefill";
+import { toIsoDate } from "../lib/dates";
 import { AiField } from "./ai-suggested-tag";
 
 import { SectionLink } from "./section-link";
@@ -227,7 +228,7 @@ export function RecordPaymentDialog({
   }, [open, contactId]);
 
   // US-PAY-24 — does it look already recorded?
-  const day = date ? localIsoDate(date) : "";
+  const day = date ? toIsoDate(date) : "";
   useEffect(() => {
     if (!open || !contactId || amount <= 0n || !day) {
       setDuplicates([]);
@@ -298,7 +299,7 @@ export function RecordPaymentDialog({
     try {
       const recorded = await apiClient.post<RecordedPayment>("/payments", {
         contactId,
-        date: localIsoDate(date ?? new Date()),
+        date: toIsoDate(date ?? new Date()),
         method,
         reference: reference || null,
         moneyAccountId: prefill?.moneyAccountId ?? (moneyAccountId || null),

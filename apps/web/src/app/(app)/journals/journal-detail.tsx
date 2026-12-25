@@ -30,8 +30,8 @@ import { HistorySection } from "../../../components/history-section";
 import { useMyRole } from "../../../lib/role-context";
 import { JournalDialog } from "./journal-dialog";
 import { useLoadFailure } from "../../../lib/use-load-failure";
+import { toIsoDate } from "../../../lib/dates";
 
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const day = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString(orgLocaleTag(), { month: "short", day: "numeric", year: "numeric" });
 
 /** US-RPT-20, US-RPT-21 — `ManualJournalDetail`: the journal's lines and, once reversed, the reversal. */
@@ -55,7 +55,7 @@ export function JournalDetail({ journalId }: { journalId: string }) {
     setBusy(true);
     setReverseError(null);
     try {
-      setJournal(await apiClient.post<ManualJournal>(`/manual-journals/${journalId}/reverse`, { date: iso(reverseDate), reason: reverseReason.trim() }));
+      setJournal(await apiClient.post<ManualJournal>(`/manual-journals/${journalId}/reverse`, { date: toIsoDate(reverseDate), reason: reverseReason.trim() }));
       setReverseOpen(false);
     } catch (err) {
       setReverseError(err instanceof Error ? err.message : t("journals.detail.reverseError"));

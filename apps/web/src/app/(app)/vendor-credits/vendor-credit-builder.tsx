@@ -25,6 +25,7 @@ import { VendorBillLines } from "../vendor-bills/vendor-bill-lines";
 import type { JobOption, TaxGroupOption, TaxRateOption, VendorBill, VendorBillLine } from "../vendor-bills/types";
 import { CREDIT_STATE_LABELS, creditRecordedToast, creditState } from "./vendor-credit-state";
 import type { VendorCredit } from "./types";
+import { toIsoDate } from "../../../lib/dates";
 
 const COMMON_CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "INR", "AED", "SGD", "NZD", "ZAR"];
 const NO_JOB = "__none__";
@@ -57,7 +58,6 @@ function toEditable(lines: LineSource[]): EditableVendorBillLine[] {
 /** Whether any line has something typed in, so copying a bill's lines would lose it. */
 const hasEntered = (lines: EditableVendorBillLine[]) => lines.some((l) => l.name.trim() || l.unitPriceAmount > 0n || l.description.trim());
 
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /**
  * US-PUR-24/US-PUR-39 (D-226) — `VendorCreditBuilder`, on the bill
@@ -206,7 +206,7 @@ export function VendorCreditBuilder({ credit, fromBill }: { credit?: VendorCredi
       billId: billId === NO_BILL ? null : billId,
       jobId: jobId === NO_JOB ? null : jobId,
       currency,
-      date: iso(date ?? new Date()),
+      date: toIsoDate(date ?? new Date()),
       notes: notes || null,
       lines: lines.map((line, index) => ({
         type: line.type,

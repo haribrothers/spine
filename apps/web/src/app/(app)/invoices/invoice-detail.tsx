@@ -67,6 +67,7 @@ import { SectionLink } from "../../../components/section-link";
 import { useLoadFailure } from "../../../lib/use-load-failure";
 import { useT } from "../../../lib/i18n";
 import { usePhoneRecordMenu } from "../../../lib/phone-bar";
+import { toIsoDate } from "../../../lib/dates";
 /**
  * `GET /invoices/:id/pdf` streams a binary PDF, not JSON — `apiClient`
  * always JSON-parses responses, so this opens the route directly in a new
@@ -380,7 +381,7 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: string }) {
   const due = dueNote(invoice, today, locale);
   const money = (v: bigint) => formatMoney(v, invoice.currency);
   // What "Issue this invoice?" says it will be due: its own due date, else issued today (or on its issue date) plus the terms.
-  const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const localToday = toIsoDate(today);
   const issueDue = invoice.dueDate?.slice(0, 10) ?? dueDateFor(invoice.issueDate?.slice(0, 10) ?? localToday, dueDays);
   const issueDueLabel = new Date(`${issueDue}T00:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 

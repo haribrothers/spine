@@ -44,17 +44,9 @@ import { formatMoney } from "../../../../lib/money";
 import { ContactPicker } from "../contact-picker";
 import { blankLine, computeLinePreview, InvoiceLineEditor, type EditableInvoiceLine } from "../invoice-line-editor";
 import { t, useT } from "../../../../lib/i18n";
+import { fromIsoDate, toIsoDate } from "../../../../lib/dates";
 
 type Ends = "never" | "on_date" | "after_count";
-
-/** A local calendar date as `YYYY-MM-DD` (never via UTC, which can shift the day). */
-function toIsoDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-function fromIsoDate(value: string): Date {
-  return new Date(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10)));
-}
 
 function toEditableLines(schedule: RecurringInvoice): EditableInvoiceLine[] {
   return schedule.lines.map((line) => ({

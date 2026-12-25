@@ -45,6 +45,7 @@ import {
 } from "./dialog";
 import { Field } from "./field";
 import { Input } from "./input";
+import { NumberInput } from "./number-input";
 import { Label } from "./label";
 import { MiniCalendar } from "./calendar-mini";
 import { colorClasses } from "../lib/calendar-colors";
@@ -1720,11 +1721,41 @@ interface CalendarEventEditorProps {
 
 function toLocalInputValue(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${String(date.getFullYear()).padStart(4, "0")}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function fromLocalInputValue(value: string): Date {
-  return new Date(value);
+/** The browser gives "" until every part of the field is filled in. */
+function fromLocalInputValue(value: string): Date | null {
+  if (!value) return null;
+  const date = new Date(value.includes("T") ? value : `${value}T00:00`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * A native date (and time) field over a `Date`. While a part of it is empty
+ * or half typed it shows what's there and the last whole date stands;
+ * `required` keeps the form from being saved until it's complete. Writing the
+ * date back at each keystroke would blank the field at the year's first digit.
+ */
+function LocalDateInput({ value, onValueChange, dateOnly, ...props }: { value: Date; onValueChange: (date: Date) => void; dateOnly: boolean } & Omit<React.ComponentPropsWithoutRef<typeof Input>, "value" | "onChange" | "type">) {
+  const [typed, setTyped] = useState<{ text: string; dateOnly: boolean; at: number } | null>(null);
+  const inFull = dateOnly ? toLocalInputValue(value).slice(0, 10) : toLocalInputValue(value);
+  const current = typed && typed.dateOnly === dateOnly && typed.at === value.getTime();
+  return (
+    <Input
+      {...props}
+      required
+      type={dateOnly ? "date" : "datetime-local"}
+      min={dateOnly ? "1900-01-01" : "1900-01-01T00:00"}
+      max={dateOnly ? "9999-12-31" : "9999-12-31T23:59"}
+      value={current ? typed.text : inFull}
+      onChange={(e) => {
+        const next = fromLocalInputValue(e.target.value);
+        setTyped({ text: e.target.value, dateOnly, at: (next ?? value).getTime() });
+        if (next) onValueChange(next);
+      }}
+    />
+  );
 }
 
 function CalendarEventEditor({
@@ -1917,21 +1948,11 @@ function CalendarEventEditor({
             <Clock size={12} className="mr-1 inline" />
             {t("ui.calendar.editor.start")}
           </Label>
-          <Input
-            id="calendar-event-start"
-            type={allDay ? "date" : "datetime-local"}
-            value={allDay ? toLocalInputValue(start).slice(0, 10) : toLocalInputValue(start)}
-            onChange={(e) => setStart(fromLocalInputValue(allDay ? `${e.target.value}T00:00` : e.target.value))}
-          />
+          <LocalDateInput id="calendar-event-start" dateOnly={allDay} value={start} onValueChange={setStart} />
         </Field>
         <Field>
           <Label htmlFor="calendar-event-end">{t("ui.calendar.editor.end")}</Label>
-          <Input
-            id="calendar-event-end"
-            type={allDay ? "date" : "datetime-local"}
-            value={allDay ? toLocalInputValue(end).slice(0, 10) : toLocalInputValue(end)}
-            onChange={(e) => setEnd(fromLocalInputValue(allDay ? `${e.target.value}T00:00` : e.target.value))}
-          />
+          <LocalDateInput id="calendar-event-end" dateOnly={allDay} value={end} onValueChange={setEnd} />
         </Field>
       </div>
 
@@ -2020,19 +2041,20 @@ function CalendarEventEditor({
                     <option value="date">{t("ui.calendar.editor.endsOnDate")}</option>
                   </NativeSelect>
                   {endType === "count" ? (
-                    <Input
-                      type="number"
+                    <NumberInput
+                      decimals={0}
                       min={1}
+                      emptyValue={1}
                       value={endCount}
-                      onChange={(e) => setEndCount(Number(e.target.value) || 1)}
+                      onValueChange={(count) => setEndCount(Math.max(1, count))}
                       className="w-24"
                       aria-label={t("ui.calendar.editor.occurrenceCount")}
                     />
                   ) : (
-                    <Input
-                      type="date"
-                      value={toLocalInputValue(endDate).slice(0, 10)}
-                      onChange={(e) => setEndDate(fromLocalInputValue(`${e.target.value}T00:00`))}
+                    <LocalDateInput
+                      dateOnly
+                      value={endDate}
+                      onValueChange={setEndDate}
                       className="w-40"
                       aria-label={t("ui.calendar.editor.endDate")}
                     />

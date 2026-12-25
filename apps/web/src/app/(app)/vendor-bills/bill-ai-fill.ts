@@ -1,5 +1,6 @@
 import type { DocumentSuggestion } from "@spine/shared";
 import { blankLine, type EditableVendorBillLine } from "./vendor-bill-line-editor";
+import { fromIsoDate, toIsoDate } from "../../../lib/dates";
 
 /** The bill's header fields AI can fill (US-AI-08). */
 export type BillField = "vendor" | "billNumber" | "currency" | "date" | "dueDate" | "placeOfSupply";
@@ -55,7 +56,7 @@ export function suggestionLines(suggestion: DocumentSuggestion): EditableVendorB
   }));
 }
 
-const same = (a: unknown, b: unknown) => (a instanceof Date && b instanceof Date ? a.toISOString().slice(0, 10) === b.toISOString().slice(0, 10) : a === b);
+const same = (a: unknown, b: unknown) => (a instanceof Date && b instanceof Date ? toIsoDate(a) === toIsoDate(b) : a === b);
 
 /**
  * The shared rules for the bill page (D-242) — AI fills the fields the
@@ -69,8 +70,8 @@ export function planBillFill(current: BillHeader & { lines: EditableVendorBillLi
     contactId: suggestion.vendor?.contactId ?? undefined,
     billNumber: suggestion.number ?? undefined,
     currency: suggestion.currency ?? undefined,
-    date: suggestion.date ? new Date(suggestion.date) : undefined,
-    dueDate: suggestion.dueDate ? new Date(suggestion.dueDate) : undefined,
+    date: suggestion.date ? fromIsoDate(suggestion.date) : undefined,
+    dueDate: suggestion.dueDate ? fromIsoDate(suggestion.dueDate) : undefined,
     placeOfSupply: suggestion.placeOfSupply ?? undefined,
   };
   const header: Partial<BillHeader> = {};

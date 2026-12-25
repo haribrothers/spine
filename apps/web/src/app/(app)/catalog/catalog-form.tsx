@@ -281,7 +281,7 @@ export function CatalogForm({
           helperText={t("catalog.form.hsnSacHelper")}
           errorText={hsnSac && !isValidHsnSac(hsnSac) ? HSN_SAC_MESSAGE : undefined}
         >
-          {(field) => <Input {...field} inputMode="numeric" maxLength={8} value={hsnSac} onChange={(e) => setHsnSac(e.target.value.replace(/\D/g, ""))} />}
+          {(field) => <Input {...field} inputMode="numeric" maxLength={8} value={hsnSac} transform={(text) => text.replace(/\D/g, "")} onChange={(e) => setHsnSac(e.target.value)} />}
         </FormField>
       )}
 

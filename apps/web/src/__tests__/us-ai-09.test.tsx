@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { aiCategoryFromMerchant, type ReceiptSuggestion } from "@spine/shared";
 import { planExpenseFill, receiptTaxNote, type ExpenseField } from "../app/(app)/expenses/expense-ai-fill";
+import { fromIsoDate } from "../lib/dates";
 
 const diesel: ReceiptSuggestion = {
   merchant: "HP Fuel Centre",
@@ -22,12 +23,12 @@ const diesel: ReceiptSuggestion = {
   readAsImages: true,
 };
 
-const fresh = { categoryId: "", date: new Date("2026-10-18"), currency: "USD", amount: 0n, taxRateId: "", taxAmount: 0n, description: "" };
+const fresh = { categoryId: "", date: fromIsoDate("2026-10-18"), currency: "USD", amount: 0n, taxRateId: "", taxAmount: 0n, description: "" };
 
 describe("US-AI-09", () => {
   it("fills Date, Amount, Currency, Tax rate and Tax amount, Category and Description on a new expense", () => {
     const plan = planExpenseFill(fresh, new Set(), diesel);
-    expect(plan.values).toEqual({ categoryId: "fuel", date: new Date("2026-10-13"), currency: "INR", amount: 485000n, taxRateId: "igst18", taxAmount: 73983n, description: "HP Fuel Centre — HSD diesel, 52.4 L" });
+    expect(plan.values).toEqual({ categoryId: "fuel", date: fromIsoDate("2026-10-13"), currency: "INR", amount: 485000n, taxRateId: "igst18", taxAmount: 73983n, description: "HP Fuel Centre — HSD diesel, 52.4 L" });
     expect(plan.filled).toEqual(["category", "date", "currency", "amount", "taxRate", "taxAmount", "description"]);
     expect(plan.kept).toEqual({});
   });
@@ -41,7 +42,7 @@ describe("US-AI-09", () => {
 
   it("on a rejected expense being fixed, fills only empty fields and offers the rest", () => {
     const entered = new Set<ExpenseField>(["category", "date", "currency", "amount"]);
-    const plan = planExpenseFill({ ...fresh, categoryId: "materials", date: new Date("2026-10-13"), currency: "INR", amount: 480000n }, entered, diesel);
+    const plan = planExpenseFill({ ...fresh, categoryId: "materials", date: fromIsoDate("2026-10-13"), currency: "INR", amount: 480000n }, entered, diesel);
     expect(Object.keys(plan.values)).toEqual(["taxRateId", "taxAmount", "description"]);
     expect(plan.kept).toEqual({ categoryId: "fuel", amount: 485000n });
   });

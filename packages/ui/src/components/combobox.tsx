@@ -1,6 +1,6 @@
 "use client";
 
-import { Command as CommandPrimitive } from "cmdk";
+import { Command as CommandPrimitive, defaultFilter } from "cmdk";
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { useState } from "react";
 import { cn } from "../lib/cn";
@@ -33,6 +33,12 @@ export interface ComboboxProps extends Omit<React.ButtonHTMLAttributes<HTMLButto
    */
   allowCreate?: boolean;
 }
+
+/** Options are told apart by their value, so two with the same label can both be picked; search looks at the label and description. */
+const searchOption = (value: string, search: string, keywords?: string[]) => {
+  const [label = value, ...rest] = keywords ?? [];
+  return defaultFilter(label, search, rest);
+};
 
 /**
  * Custom-dropdown counterpart to Select, per docs/DESIGN.md — reach for
@@ -94,7 +100,7 @@ export function Combobox({
           data-phone-sheet=""
           className="z-[var(--z-popover)] w-[var(--radix-popover-trigger-width)] overflow-hidden rounded-md border border-border bg-surface shadow-raised"
         >
-          <CommandPrimitive shouldFilter className="w-full">
+          <CommandPrimitive shouldFilter filter={searchOption} className="w-full">
             <CommandPrimitive.Input
               value={search}
               onValueChange={setSearch}
@@ -110,8 +116,8 @@ export function Combobox({
               {options.map((option) => (
                 <CommandPrimitive.Item
                   key={option.value}
-                  value={option.label}
-                  keywords={option.description ? [option.description] : undefined}
+                  value={`option:${option.value}`}
+                  keywords={option.description ? [option.label, option.description] : [option.label]}
                   onSelect={() => {
                     onValueChange(option.value);
                     handleOpenChange(false);
@@ -132,6 +138,7 @@ export function Combobox({
               {canCreate && (
                 <CommandPrimitive.Item
                   value={`__create__${trimmedSearch}`}
+                  keywords={[trimmedSearch]}
                   onSelect={() => {
                     onValueChange(trimmedSearch);
                     handleOpenChange(false);

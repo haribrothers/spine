@@ -51,11 +51,11 @@ import {
 import { orgLocaleTag } from "../../../lib/money";
 import { useIsPhone } from "../../../lib/use-is-phone";
 import { PhoneMoreActions } from "../../../lib/phone-bar";
+import { toIsoDate } from "../../../lib/dates";
 
 /** `YYYY-MM-DD` in the browser's own calendar. */
 function localToday(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return toIsoDate(new Date());
 }
 
 /**

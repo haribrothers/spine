@@ -31,8 +31,8 @@ import { STATEMENT_DATE_FORMATS, restoreCsvFormula, parseStatementAmount, parseS
 import { apiClient } from "../../../lib/api-client";
 import { t, useT } from "../../../lib/i18n";
 import { formatMoney, orgLocaleTag } from "../../../lib/money";
+import { toIsoDate } from "../../../lib/dates";
 
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const day = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString(orgLocaleTag(), { month: "short", day: "numeric", year: "numeric" });
 const NONE = "__none__";
 
@@ -239,7 +239,7 @@ function OpeningInvoiceDialog({
     }
     setSaving(true);
     setError(null);
-    const body = { contactId, number: number.trim(), invoiceDate: iso(invoiceDate), dueDate: iso(dueDate), amountDue: amountDue.toString(), retentionHeld: retention.toString(), jobId: jobId === NONE ? null : jobId };
+    const body = { contactId, number: number.trim(), invoiceDate: toIsoDate(invoiceDate), dueDate: toIsoDate(dueDate), amountDue: amountDue.toString(), retentionHeld: retention.toString(), jobId: jobId === NONE ? null : jobId };
     try {
       if (existing) await apiClient.put(`/opening-balances/invoices/${existing.id}`, body);
       else await apiClient.post("/opening-balances/invoices", body);

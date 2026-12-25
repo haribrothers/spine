@@ -48,6 +48,7 @@ import {
   ActionBar,
   RecordFigures,
   RecordHeader,
+  NumberInput,
 } from "@spine/ui";
 import { CalendarDays, Check, ChevronDown, Flag, GitBranch, LockOpen, MapPin, Pencil, Receipt, User } from "lucide-react";
 import { apiClient } from "../../../lib/api-client";
@@ -76,6 +77,7 @@ import { BUDGET_NOT_NEGATIVE, PERCENT_COMPLETE_RANGE, fromDecimalString, minorUn
 
 import { SectionLink } from "../../../components/section-link";
 import { useLoadFailure } from "../../../lib/use-load-failure";
+import { fromIsoDate, toIsoDate } from "../../../lib/dates";
 const JOB_TABS = ["milestones", "variations", "photos", "notes", "crew", "costing"] as const;
 type JobTab = (typeof JOB_TABS)[number];
 
@@ -653,8 +655,8 @@ function EditJobDialog({
   const [name, setName] = useState(job.name);
   const [siteAddress, setSiteAddress] = useState(job.siteAddress ?? "");
   const [status, setStatus] = useState<JobStatus>(job.status);
-  const [startDate, setStartDate] = useState<Date | undefined>(job.startDate ? new Date(job.startDate) : undefined);
-  const [endDate, setEndDate] = useState<Date | undefined>(job.endDate ? new Date(job.endDate) : undefined);
+  const [startDate, setStartDate] = useState<Date | undefined>(job.startDate ? fromIsoDate(job.startDate) : undefined);
+  const [endDate, setEndDate] = useState<Date | undefined>(job.endDate ? fromIsoDate(job.endDate) : undefined);
   const [retentionPct, setRetentionPct] = useState(job.retentionPct ?? 0);
   const [notes, setNotes] = useState(job.notes ?? "");
   const [budget, setBudget] = useState(budgetText(job));
@@ -670,8 +672,8 @@ function EditJobDialog({
     setName(job.name);
     setSiteAddress(job.siteAddress ?? "");
     setStatus(job.status);
-    setStartDate(job.startDate ? new Date(job.startDate) : undefined);
-    setEndDate(job.endDate ? new Date(job.endDate) : undefined);
+    setStartDate(job.startDate ? fromIsoDate(job.startDate) : undefined);
+    setEndDate(job.endDate ? fromIsoDate(job.endDate) : undefined);
     setRetentionPct(job.retentionPct ?? 0);
     setNotes(job.notes ?? "");
     setBudget(budgetText(job));
@@ -710,8 +712,8 @@ function EditJobDialog({
         name: name.trim(),
         siteAddress: siteAddress || null,
         status,
-        startDate: startDate ? startDate.toISOString().slice(0, 10) : null,
-        endDate: endDate ? endDate.toISOString().slice(0, 10) : null,
+        startDate: startDate ? toIsoDate(startDate) : null,
+        endDate: endDate ? toIsoDate(endDate) : null,
         retentionPct,
         notes: notes || null,
       });
@@ -779,14 +781,11 @@ function EditJobDialog({
             <CollapsibleContent className="pt-3">
               <FormField label={t("jobs.edit.retention")} helperText={t("jobs.edit.retentionHelper")}>
                 {(field) => (
-                  <Input
+                  <NumberInput
                     {...field}
-                    type="number"
-                    min={0}
                     max={100}
-                    step="0.1"
-                    value={String(retentionPct)}
-                    onChange={(e) => setRetentionPct(Number(e.target.value) || 0)}
+                    value={retentionPct}
+                    onValueChange={setRetentionPct}
                   />
                 )}
               </FormField>

@@ -6,6 +6,7 @@ import { OPENING_ADJUSTMENT_NOTE, dayBefore, type OpeningBalanceAccountRow, type
 import { apiClient } from "../../../lib/api-client";
 import { t, useT } from "../../../lib/i18n";
 import { formatMoney, orgLocaleTag } from "../../../lib/money";
+import { toIsoDate } from "../../../lib/dates";
 
 const TYPE_LABELS: Record<OpeningBalanceAccountRow["type"], string> = {
   asset: t("openingBalances.accounts.typeAsset"),
@@ -14,7 +15,6 @@ const TYPE_LABELS: Record<OpeningBalanceAccountRow["type"], string> = {
   income: t("openingBalances.accounts.typeIncome"),
   expense: t("openingBalances.accounts.typeExpense"),
 };
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const day = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString(orgLocaleTag(), { month: "short", day: "numeric", year: "numeric" });
 
 type Entered = Record<string, { debit: bigint; credit: bigint }>;
@@ -100,7 +100,7 @@ export function AccountBalancesTab({ view, currency, onSaved }: { view: OpeningB
             onChange={(d) => {
               if (!d) return;
               setSaved(false);
-              setCutover(iso(d));
+              setCutover(toIsoDate(d));
             }}
             disabled={locked}
           />

@@ -1,5 +1,6 @@
 import type { ReceiptSuggestion } from "@spine/shared";
 import { t } from "../../../lib/i18n";
+import { fromIsoDate, toIsoDate } from "../../../lib/dates";
 
 /** The expense form's fields AI can fill (US-AI-09). */
 export type ExpenseField = "category" | "date" | "currency" | "amount" | "taxRate" | "taxAmount" | "description";
@@ -17,13 +18,13 @@ export interface ExpenseValues {
 const FIELD_OF: Record<keyof ExpenseValues, ExpenseField> = { categoryId: "category", date: "date", currency: "currency", amount: "amount", taxRateId: "taxRate", taxAmount: "taxAmount", description: "description" };
 
 const isEmpty = (v: unknown) => v === undefined || v === null || v === "" || v === 0n;
-const same = (a: unknown, b: unknown) => (a instanceof Date && b instanceof Date ? a.toISOString().slice(0, 10) === b.toISOString().slice(0, 10) : a === b);
+const same = (a: unknown, b: unknown) => (a instanceof Date && b instanceof Date ? toIsoDate(a) === toIsoDate(b) : a === b);
 
 /** What a receipt suggests for each field — the tax only when the receipt shows it (otherwise the category's rate applies, US-PUR-48). */
 export function receiptValues(suggestion: ReceiptSuggestion): Partial<ExpenseValues> {
   return {
     categoryId: suggestion.categoryId ?? undefined,
-    date: suggestion.date ? new Date(suggestion.date) : undefined,
+    date: suggestion.date ? fromIsoDate(suggestion.date) : undefined,
     currency: suggestion.currency ?? undefined,
     amount: suggestion.amount ? BigInt(suggestion.amount) : undefined,
     taxRateId: suggestion.taxAmount !== null ? (suggestion.taxRateId ?? undefined) : undefined,

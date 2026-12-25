@@ -50,6 +50,7 @@ import { useAiRequest } from "../../../lib/use-ai-request";
 import { useAiStatus } from "../../../lib/use-ai-status";
 import { planExpenseFill, receiptTaxNote, type ExpenseField, type ExpenseValues } from "./expense-ai-fill";
 import { useT } from "../../../lib/i18n";
+import { fromIsoDate, toIsoDate } from "../../../lib/dates";
 
 const NO_JOB = "__none__";
 const NO_TAX = "";
@@ -170,7 +171,7 @@ export function ExpenseForm({
     if (!open) return;
     setCategoryId(expense?.categoryId ?? "");
     setJobId(expense?.jobId ?? NO_JOB);
-    setDate(expense?.date ? new Date(expense.date) : new Date());
+    setDate(expense?.date ? fromIsoDate(expense.date) : new Date());
     setCurrency(expense?.currency ?? "USD");
     setAmount(expense ? BigInt(expense.amount) : 0n);
     setTaxRateSelection(expense?.taxRateId ?? NO_TAX);
@@ -287,7 +288,7 @@ export function ExpenseForm({
   // US-PUR-44: my own expense with this amount on this day (not rejected) — a warning; it still submits.
   useEffect(() => {
     if (!open || total <= 0n || !date) return setDuplicates([]);
-    const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const day = toIsoDate(date);
     const timer = window.setTimeout(() => {
       const params = new URLSearchParams({ amount: total.toString(), date: day });
       if (expense) params.set("excludeId", expense.id);
@@ -425,7 +426,7 @@ export function ExpenseForm({
       const payload = {
         categoryId,
         jobId: jobId === NO_JOB ? null : jobId,
-        date: date ? date.toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
+        date: date ? toIsoDate(date) : toIsoDate(new Date()),
         currency,
         amount: (labour ? rowsTotal(labourRows) : amount).toString(),
         entryMode,

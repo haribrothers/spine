@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Button, Checkbox, Combobox, Input, MoneyInput, Textarea } from "@spine/ui";
+import { Button, Checkbox, Combobox, Input, MoneyInput, Textarea, NumberInput } from "@spine/ui";
 import { computeDocumentLine, itemTaxFor, type SupplyClass, type SupplyType, type TaxRate as ComputeTaxRate } from "@spine/shared";
 import { LineTaxWarning } from "../../../components/place-of-supply";
 import { HsnSacField } from "../../../components/hsn-sac-field";
@@ -330,13 +330,9 @@ export function VendorBillLineEditor({
                     />
                     <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
                       <FieldLabel label={t("vendorBills.lineEditor.qty")}>
-                        <Input
-                          type="number"
-                          inputMode="decimal"
-                          min={0}
-                          step="0.01"
-                          value={String(line.quantity)}
-                          onChange={(e) => updateLine(index, { quantity: Number(e.target.value) || 0 })}
+                        <NumberInput
+                          value={line.quantity}
+                          onValueChange={(v) => updateLine(index, { quantity: v })}
                         />
                       </FieldLabel>
                       <FieldLabel label={t("vendorBills.lineEditor.unitPrice")}>
@@ -590,7 +586,7 @@ export function PhoneBillLines({
           </LineSheetField>
           <div className="grid grid-cols-2 gap-3">
             <LineSheetField label={t("common.lineSheet.quantity")} htmlFor="bill-line-sheet-qty">
-              <Input id="bill-line-sheet-qty" type="number" inputMode="decimal" min={0} step="0.01" value={String(draft.quantity)} onChange={(e) => update({ quantity: Number(e.target.value) || 0 })} className="tabular-nums" />
+              <NumberInput id="bill-line-sheet-qty" value={draft.quantity} onValueChange={(v) => update({ quantity: v })} className="tabular-nums" />
             </LineSheetField>
             <LineSheetField label={t("common.lineSheet.unitPrice")} htmlFor="bill-line-sheet-price">
               <MoneyInput id="bill-line-sheet-price" value={draft.unitPriceAmount} onValueChange={(v) => update({ unitPriceAmount: v })} currency={currency} />

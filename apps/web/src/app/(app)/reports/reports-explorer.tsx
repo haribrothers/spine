@@ -46,11 +46,7 @@ import { STATUS_BADGE_CLASS } from "../jobs/jobs-table";
 import { SectionLink } from "../../../components/section-link";
 import { useIsPhone } from "../../../lib/use-is-phone";
 import { t, useT } from "../../../lib/i18n";
-/** The local calendar date (toISOString would shift it a day in time zones ahead of UTC). */
-function toDateParam(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
+import { fromIsoDate, toIsoDate } from "../../../lib/dates";
 /** "▲ 11.6% vs previous period" for a card; words and an arrow, not colour alone. */
 function cardTrend(current: string, previous: string, against: string): { direction: "up" | "down" | "neutral"; label: string } {
   const pct = changePercent(BigInt(current), BigInt(previous));
@@ -167,7 +163,7 @@ export function ProfitAndLossTab() {
   const [compare, setCompare] = useState<"none" | PlCompareMode>("none");
   const [basis, setBasis] = useState<"accrual" | "cash">("accrual");
 
-  const range = `from=${toDateParam(from)}&to=${toDateParam(to)}${basis === "cash" ? "&basis=cash" : ""}`;
+  const range = `from=${toIsoDate(from)}&to=${toIsoDate(to)}${basis === "cash" ? "&basis=cash" : ""}`;
   const url = `/reports/profit-and-loss?${range}${compare === "none" ? "" : `&compare=${compare}`}`;
   const { data: report, error, loading } = useReport<ProfitAndLossReport>(url, FINANCIAL_STATEMENTS_NO_ACCESS);
   // The chart reads each month's totals; "Each month" already has them.
@@ -290,7 +286,7 @@ export function ProfitAndLossTab() {
       )}
 
       {drilldown && (
-        <DrilldownDialog accountId={drilldown.accountId} accountLabel={`${drilldown.code} — ${drilldown.name}`} from={toDateParam(from)} to={toDateParam(to)} currency={currency} onClose={() => setDrilldown(null)} />
+        <DrilldownDialog accountId={drilldown.accountId} accountLabel={`${drilldown.code} — ${drilldown.name}`} from={toIsoDate(from)} to={toIsoDate(to)} currency={currency} onClose={() => setDrilldown(null)} />
       )}
     </>
   );
@@ -334,7 +330,7 @@ export function BalanceSheetTab() {
       .catch(() => setYearStart({ month: 1, day: 1 }));
   }, []);
 
-  const date = toDateParam(asOf);
+  const date = toIsoDate(asOf);
   const url = compare === "none" ? `/reports/balance-sheet?asOf=${date}` : yearStart ? `/reports/balance-sheet?asOf=${date}&compareAsOf=${previousYearEnd(date, yearStart)}` : null;
   const { data: report, error, loading } = useReport<BalanceSheetReport>(url, FINANCIAL_STATEMENTS_NO_ACCESS);
   const comparison = report?.comparison;
@@ -655,7 +651,7 @@ export function DrilldownDialog({
                         ) : (
                           <span className="text-on-surface">{label}</span>
                         )}
-                        <span className="text-[11px] text-on-surface-muted">{new Date(entry.date).toLocaleDateString(orgLocaleTag())}</span>
+                        <span className="text-[11px] text-on-surface-muted">{fromIsoDate(entry.date).toLocaleDateString(orgLocaleTag())}</span>
                       </div>
                       <span className="tabular-nums text-on-surface-muted">
                         {side} {formatMoney(BigInt(amount), currency)}
@@ -688,7 +684,7 @@ export function TrialBalanceTab() {
   const [search, setSearch] = useState("");
   const phone = useIsPhone();
 
-  const url = `/reports/trial-balance?asOf=${toDateParam(asOf)}&includeZero=${!hideZero}`;
+  const url = `/reports/trial-balance?asOf=${toIsoDate(asOf)}&includeZero=${!hideZero}`;
   const { data: report, error, loading } = useReport<TrialBalanceReport>(url, FINANCIAL_STATEMENTS_NO_ACCESS);
 
   const money = (value: string | bigint) => (BigInt(value) === 0n ? "—" : formatMoney(value, currency));
@@ -787,7 +783,7 @@ export function TrialBalanceTab() {
       )}
 
       {drilldown && (
-        <DrilldownDialog accountId={drilldown.accountId} accountLabel={`${drilldown.code} — ${drilldown.name}`} from="2000-01-01" to={toDateParam(asOf)} currency={currency} onClose={() => setDrilldown(null)} />
+        <DrilldownDialog accountId={drilldown.accountId} accountLabel={`${drilldown.code} — ${drilldown.name}`} from="2000-01-01" to={toIsoDate(asOf)} currency={currency} onClose={() => setDrilldown(null)} />
       )}
     </>
   );
@@ -816,7 +812,7 @@ export function TaxSummaryTab() {
   const [paymentsVersion, setPaymentsVersion] = useState(0);
   const showToast = useToast();
 
-  const url = `/org/tax/summary?from=${toDateParam(from)}&to=${toDateParam(to)}`;
+  const url = `/org/tax/summary?from=${toIsoDate(from)}&to=${toIsoDate(to)}`;
   const { data: report, error, loading } = useReport<TaxSummaryReport>(url, FINANCIAL_STATEMENTS_NO_ACCESS);
   const money = (value: string) => formatMoney(value, currency);
 

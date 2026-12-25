@@ -128,7 +128,7 @@ export function MoneyAccountDialog({
               </FormField>
               <FormField label={t("banking.accountDialog.last4")}>
                 {(field) => (
-                  <Input {...field} value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" maxLength={4} />
+                  <Input {...field} value={last4} transform={(text) => text.replace(/\D/g, "")} onChange={(e) => setLast4(e.target.value.slice(0, 4))} inputMode="numeric" maxLength={4} />
                 )}
               </FormField>
             </div>

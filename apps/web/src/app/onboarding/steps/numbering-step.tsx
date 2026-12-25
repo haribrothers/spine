@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, FormField, Input, Spinner, ScrollX } from "@spine/ui";
+import { Button, FormField, Input, NumberInput, Spinner, ScrollX } from "@spine/ui";
 import { t as translate, useT } from "../../../lib/i18n";
 
 export interface NumberingSequenceValue {
@@ -77,7 +77,8 @@ export function NumberingStep({ initialValue, onSave, onSkip, saveLabel, onChang
                         {...field}
                         aria-label={t("onboarding.numbering.prefixLabel", { type: DOCUMENT_TYPE_LABELS[row.documentType] ?? row.documentType })}
                         value={row.prefix}
-                        onChange={(e) => updateRow(row.documentType, { prefix: e.target.value.toUpperCase() })}
+                        transform={(text) => text.toUpperCase()}
+                        onChange={(e) => updateRow(row.documentType, { prefix: e.target.value })}
                         className="w-24"
                       />
                     )}
@@ -86,14 +87,15 @@ export function NumberingStep({ initialValue, onSave, onSkip, saveLabel, onChang
                 <td className="px-3 py-2">
                   <FormField label="" className="gap-0">
                     {(field) => (
-                      <Input
+                      <NumberInput
                         {...field}
-                        type="number"
+                        decimals={0}
                         min={1}
                         max={8}
+                        emptyValue={1}
                         aria-label={t("onboarding.numbering.paddingLabel", { type: DOCUMENT_TYPE_LABELS[row.documentType] ?? row.documentType })}
                         value={row.padding}
-                        onChange={(e) => updateRow(row.documentType, { padding: Number(e.target.value) || 1 })}
+                        onValueChange={(padding) => updateRow(row.documentType, { padding: Math.max(1, padding) })}
                         className="w-20"
                       />
                     )}
@@ -102,13 +104,14 @@ export function NumberingStep({ initialValue, onSave, onSkip, saveLabel, onChang
                 <td className="px-3 py-2">
                   <FormField label="" className="gap-0">
                     {(field) => (
-                      <Input
+                      <NumberInput
                         {...field}
-                        type="number"
+                        decimals={0}
                         min={1}
+                        emptyValue={1}
                         aria-label={t("onboarding.numbering.startingNumberLabel", { type: DOCUMENT_TYPE_LABELS[row.documentType] ?? row.documentType })}
                         value={row.nextValue}
-                        onChange={(e) => updateRow(row.documentType, { nextValue: Number(e.target.value) || 1 })}
+                        onValueChange={(nextValue) => updateRow(row.documentType, { nextValue: Math.max(1, nextValue) })}
                         className="w-24"
                       />
                     )}

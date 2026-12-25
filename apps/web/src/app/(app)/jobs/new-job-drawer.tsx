@@ -32,6 +32,7 @@ import type { Address } from "../contacts/types";
 import { useToast } from "../../../components/toast-host";
 
 import { SectionLink } from "../../../components/section-link";
+import { toIsoDate } from "../../../lib/dates";
 const COMMON_CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "INR", "AED", "SGD", "NZD", "ZAR"];
 
 /** The 409 the quote-conversion guard sends in "warn" mode (US-QUO-16): what's already been made from the quote. */
@@ -187,8 +188,8 @@ export function NewJobDrawer({
         currency,
         contractValueAmount: (amount ?? 0n).toString(),
         retentionPct,
-        startDate: startDate ? toDay(startDate) : null,
-        endDate: endDate ? toDay(endDate) : null,
+        startDate: startDate ? toIsoDate(startDate) : null,
+        endDate: endDate ? toIsoDate(endDate) : null,
         notes: notes.trim() || null,
       });
       opened(job);
@@ -343,7 +344,3 @@ export function NewJobDrawer({
   );
 }
 
-/** A picked day as "2026-10-20", without shifting it across time zones. */
-function toDay(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}

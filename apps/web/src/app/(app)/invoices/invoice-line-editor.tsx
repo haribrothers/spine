@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Button, Checkbox, Combobox, Input, MoneyInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea } from "@spine/ui";
+import { Button, Checkbox, Combobox, Input, MoneyInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, NumberInput } from "@spine/ui";
 import { LineItemPicker, type PickerBundle } from "../../../components/line-item-picker";
 import { bundleLines, useBundles } from "../../../lib/bundles";
 import { computeDocumentLine, itemTaxFor, type SupplyClass, type SupplyType, type TaxRate as ComputeTaxRate } from "@spine/shared";
@@ -408,27 +408,19 @@ function ItemLineFields({
       />
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         <FieldLabel label={t("invoices.lineEditor.qty")}>
-          <Input
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="0.01"
-            value={String(line.quantity)}
-            onChange={(e) => onChange({ quantity: Number(e.target.value) || 0 })}
+          <NumberInput
+            value={line.quantity}
+            onValueChange={(v) => onChange({ quantity: v })}
           />
         </FieldLabel>
         <FieldLabel label={t("invoices.lineEditor.unitPrice")}>
           <MoneyInput value={line.unitPriceAmount} onValueChange={(v) => onChange({ unitPriceAmount: v })} currency={currency} />
         </FieldLabel>
         <FieldLabel label={t("invoices.lineEditor.discount")}>
-          <Input
-            type="number"
-            inputMode="decimal"
-            min={0}
+          <NumberInput
             max={100}
-            step="0.01"
-            value={String(line.discountPercentage)}
-            onChange={(e) => onChange({ discountPercentage: Number(e.target.value) || 0 })}
+            value={line.discountPercentage}
+            onValueChange={(v) => onChange({ discountPercentage: v })}
           />
         </FieldLabel>
         <FieldLabel label={t("invoices.lineEditor.lineTotal")}>
@@ -735,13 +727,13 @@ function PhoneInvoiceLineFields({
       </LineSheetField>
       <div className="grid grid-cols-2 gap-3">
         <LineSheetField label={t("common.lineSheet.quantity")} htmlFor="invoice-line-sheet-qty">
-          <Input id="invoice-line-sheet-qty" type="number" inputMode="decimal" min={0} step="0.01" value={String(line.quantity)} onChange={(e) => onChange({ quantity: Number(e.target.value) || 0 })} className="tabular-nums" />
+          <NumberInput id="invoice-line-sheet-qty" value={line.quantity} onValueChange={(v) => onChange({ quantity: v })} className="tabular-nums" />
         </LineSheetField>
         <LineSheetField label={t("common.lineSheet.unitPrice")} htmlFor="invoice-line-sheet-price">
           <MoneyInput id="invoice-line-sheet-price" value={line.unitPriceAmount} onValueChange={(v) => onChange({ unitPriceAmount: v })} currency={currency} />
         </LineSheetField>
         <LineSheetField label={t("common.lineSheet.discount")} htmlFor="invoice-line-sheet-discount">
-          <Input id="invoice-line-sheet-discount" type="number" inputMode="decimal" min={0} max={100} step="0.01" value={String(line.discountPercentage)} onChange={(e) => onChange({ discountPercentage: Number(e.target.value) || 0 })} className="tabular-nums" />
+          <NumberInput id="invoice-line-sheet-discount" max={100} value={line.discountPercentage} onValueChange={(v) => onChange({ discountPercentage: v })} className="tabular-nums" />
         </LineSheetField>
       </div>
       <LineSheetField label={t("common.lineSheet.tax")}>

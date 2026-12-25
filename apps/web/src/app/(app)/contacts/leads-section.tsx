@@ -161,7 +161,7 @@ export function LeadsSection({
               {(field) => <MoneyInput {...field} value={amount} onValueChange={setAmount} currency={currency} />}
             </FormField>
             <FormField label={t("contacts.leads.currency")}>
-              {(field) => <Input {...field} value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} maxLength={3} className="w-24" />}
+              {(field) => <Input {...field} value={currency} transform={(text) => text.toUpperCase()} onChange={(e) => setCurrency(e.target.value)} maxLength={3} className="w-24" />}
             </FormField>
           </DialogBody>
           <DialogFooter>

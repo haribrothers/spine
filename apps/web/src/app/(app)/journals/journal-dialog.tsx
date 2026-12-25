@@ -29,8 +29,8 @@ import { JOURNAL_CONTROL_CODES, JOURNAL_CONTROL_HINT, JOURNAL_OUT_BY, type Manua
 import { apiClient } from "../../../lib/api-client";
 import { useT } from "../../../lib/i18n";
 import { formatMoney } from "../../../lib/money";
+import { toIsoDate } from "../../../lib/dates";
 
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const NO_JOB = "__none__";
 
 export interface JournalLineDraft {
@@ -119,7 +119,7 @@ export function JournalDialog({
     setError(null);
     try {
       const journal = await apiClient.post<ManualJournal>("/manual-journals", {
-        date: iso(date),
+        date: toIsoDate(date),
         reason: reason.trim(),
         lines: lines.map((l) => ({ accountId: l.accountId, description: l.description.trim() || null, debit: l.debit.toString(), credit: l.credit.toString(), jobId: l.jobId === NO_JOB ? null : l.jobId })),
       });

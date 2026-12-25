@@ -30,7 +30,7 @@ import { Check, Info, TriangleAlert } from "lucide-react";
 import type { PossibleDuplicateVendorPayment } from "@spine/shared";
 import { apiClient } from "../../../lib/api-client";
 import { formatMoney, orgLocaleTag } from "../../../lib/money";
-import { localIsoDate, prefillDate, type StatementPrefill } from "../../../components/statement-prefill";
+import { prefillDate, type StatementPrefill } from "../../../components/statement-prefill";
 import { AiField } from "../../../components/ai-suggested-tag";
 import { MoneyAccountPicker } from "../../../components/money-account-picker";
 import { calendarDate } from "../quotes/quotes-list-state";
@@ -38,6 +38,7 @@ import { useT } from "../../../lib/i18n";
 import { ContactPicker } from "./contact-picker";
 import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "./types";
 import { paysSentence, spreadOldestFirst } from "./vendor-payments-state";
+import { toIsoDate } from "../../../lib/dates";
 
 const METHOD_OPTIONS = (Object.entries(PAYMENT_METHOD_LABELS) as [PaymentMethod, string][]).map(([value, label]) => ({ value, label }));
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -172,7 +173,7 @@ export function RecordVendorPaymentDialog({
       return;
     }
     const timer = window.setTimeout(() => {
-      const q = new URLSearchParams({ contactId, amount: amount.toString(), date: localIsoDate(date) });
+      const q = new URLSearchParams({ contactId, amount: amount.toString(), date: toIsoDate(date) });
       if (reference.trim()) q.set("reference", reference.trim());
       apiClient
         .get<PossibleDuplicateVendorPayment[]>(`/vendor-payments/possible-duplicates?${q.toString()}`)
@@ -228,7 +229,7 @@ export function RecordVendorPaymentDialog({
 
   const dueText = (b: OpenBill) => {
     if (!b.dueDate) return { due: t("vendorPayments.record.billed", { date: calendarDate(b.date, new Date(), locale) }), late: null };
-    const days = Math.floor((new Date(new Date().toISOString().slice(0, 10)).getTime() - new Date(b.dueDate).getTime()) / DAY_MS);
+    const days = Math.floor((new Date(toIsoDate(new Date())).getTime() - new Date(b.dueDate).getTime()) / DAY_MS);
     return { due: t("vendorPayments.record.due", { date: calendarDate(b.dueDate, new Date(), locale) }), late: days > 0 ? t("vendorPayments.record.daysLate", { count: days }) : null };
   };
 
@@ -249,7 +250,7 @@ export function RecordVendorPaymentDialog({
     try {
       const recorded = await apiClient.post<{ id: string; number: string | null }>("/vendor-payments", {
         contactId,
-        date: localIsoDate(date ?? new Date()),
+        date: toIsoDate(date ?? new Date()),
         method,
         reference: reference.trim() || null,
         moneyAccountId: prefill?.moneyAccountId ?? (moneyAccountId || null),

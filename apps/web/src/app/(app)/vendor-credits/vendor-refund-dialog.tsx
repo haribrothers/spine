@@ -29,8 +29,8 @@ import { useT } from "../../../lib/i18n";
 import { MoneyAccountPicker } from "../../../components/money-account-picker";
 import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "../vendor-bills/types";
 import type { VendorCredit } from "./types";
+import { toIsoDate } from "../../../lib/dates";
 
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /** US-PUR-26 — `VendorRefundDialog`: money the vendor paid back against a credit (P25). Up to the credit's balance. */
 export function VendorRefundDialog({ open, onOpenChange, credit, onRecorded }: { open: boolean; onOpenChange: (open: boolean) => void; credit: VendorCredit; onRecorded: (amount: bigint) => void }) {
@@ -65,7 +65,7 @@ export function VendorRefundDialog({ open, onOpenChange, credit, onRecorded }: {
     }
     setSaving(true);
     try {
-      await apiClient.post(`/vendor-credits/${credit.id}/refunds`, { amount: amount.toString(), date: iso(date), moneyAccountId: moneyAccountId || null, method, reference: reference.trim() || null });
+      await apiClient.post(`/vendor-credits/${credit.id}/refunds`, { amount: amount.toString(), date: toIsoDate(date), moneyAccountId: moneyAccountId || null, method, reference: reference.trim() || null });
       onOpenChange(false);
       onRecorded(amount);
     } catch (err) {

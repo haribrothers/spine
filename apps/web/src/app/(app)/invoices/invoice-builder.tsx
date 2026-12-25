@@ -37,6 +37,7 @@ import { saveOneOffLinesToCatalogue } from "../quotes/quote-builder";
 import { blankLine, computeLinePreview, QuoteLineEditor, type EditableQuoteLine } from "../quotes/quote-line-editor";
 import type { Invoice, InvoiceType, TaxGroupOption, TaxRateOption } from "./types";
 import { useT } from "../../../lib/i18n";
+import { fromIsoDate, toIsoDate } from "../../../lib/dates";
 
 const COMMON_CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "INR", "AED", "SGD", "NZD", "ZAR"];
 
@@ -70,11 +71,6 @@ function toEditableLines(invoice: Invoice): EditableQuoteLine[] {
     }));
 }
 
-/** A picked day as "2026-11-09", without shifting it across time zones. */
-function toDay(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
 /**
  * The invoice builder (`/invoices/new`, and `/invoices/:id/edit` for a
  * draft). US-INV-33, US-INV-34 (D-217): the quote builder's compact rows
@@ -95,8 +91,8 @@ export function InvoiceBuilder({ invoice }: { invoice?: Invoice }) {
   const [contactId, setContactId] = useState(invoice?.contactId ?? "");
   const [type, setType] = useState<InvoiceType>(invoice?.type ?? "standard");
   const [currency, setCurrency] = useState(invoice?.currency ?? "USD");
-  const [issueDate, setIssueDate] = useState<Date | undefined>(invoice?.issueDate ? new Date(invoice.issueDate) : undefined);
-  const [dueDate, setDueDate] = useState<Date | undefined>(invoice?.dueDate ? new Date(invoice.dueDate) : undefined);
+  const [issueDate, setIssueDate] = useState<Date | undefined>(invoice?.issueDate ? fromIsoDate(invoice.issueDate) : undefined);
+  const [dueDate, setDueDate] = useState<Date | undefined>(invoice?.dueDate ? fromIsoDate(invoice.dueDate) : undefined);
   const [dueDays, setDueDays] = useState(DEFAULT_INVOICE_DUE_DAYS);
   const [notes, setNotes] = useState(invoice?.notes ?? "");
   const [terms, setTerms] = useState(invoice?.termsAndConditions ?? "");
@@ -176,8 +172,8 @@ export function InvoiceBuilder({ invoice }: { invoice?: Invoice }) {
       placeOfSupply: pos.active ? pos.placeOfSupply : undefined,
       type,
       currency,
-      issueDate: issueDate ? toDay(issueDate) : null,
-      dueDate: dueDate ? toDay(dueDate) : null,
+      issueDate: issueDate ? toIsoDate(issueDate) : null,
+      dueDate: dueDate ? toIsoDate(dueDate) : null,
       notes: notes || null,
       termsAndConditions: terms || null,
       lines: rows.map((line, index) => ({

@@ -30,6 +30,7 @@ import { usePhoneBuilderCancel } from "../../../lib/phone-bar";
 import { MENU_ICONS } from "../../../lib/menu-icons";
 import { DocumentBuilderBar, LeaveWithoutSavingDialog } from "../../../components/document-builder-bar";
 import { useT } from "../../../lib/i18n";
+import { fromIsoDate, toIsoDate } from "../../../lib/dates";
 
 const COMMON_CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "INR", "AED", "SGD", "NZD", "ZAR"];
 
@@ -140,7 +141,7 @@ export function QuoteBuilder({ quote, leadId }: { quote?: Quote; leadId?: string
   const [contactId, setContactId] = useState(quote?.contactId ?? "");
   const [lead, setLead] = useState<QuoteLead | null>(null);
   const [currency, setCurrency] = useState(quote?.currency ?? "USD");
-  const [validUntil, setValidUntil] = useState<Date | undefined>(quote?.validUntil ? new Date(quote.validUntil) : undefined);
+  const [validUntil, setValidUntil] = useState<Date | undefined>(quote?.validUntil ? fromIsoDate(quote.validUntil) : undefined);
   const [notes, setNotes] = useState(quote?.notes ?? "");
   const [terms, setTerms] = useState(quote?.termsAndConditions ?? "");
   // US-SET-18 — a new quote starts with the default terms and notes.
@@ -236,7 +237,7 @@ export function QuoteBuilder({ quote, leadId }: { quote?: Quote; leadId?: string
       ...(!quote && linkedLead ? { leadId: linkedLead.id } : {}),
       placeOfSupply: pos.active ? pos.placeOfSupply : undefined,
       currency,
-      validUntil: validUntil ? validUntil.toISOString().slice(0, 10) : null,
+      validUntil: validUntil ? toIsoDate(validUntil) : null,
       notes: notes || null,
       termsAndConditions: terms || null,
       ...(aiAssisted ? { aiAssisted: true } : {}),

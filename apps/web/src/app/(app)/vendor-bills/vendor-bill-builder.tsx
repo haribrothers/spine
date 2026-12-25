@@ -32,6 +32,7 @@ import { useAiRequest } from "../../../lib/use-ai-request";
 import { aiFeatureShown, useAiStatus } from "../../../lib/use-ai-status";
 import { BillAiReader, type BillReadState } from "./bill-ai-reader";
 import { isBlankLine, planBillFill, type BillField, type BillHeader } from "./bill-ai-fill";
+import { fromIsoDate, toIsoDate } from "../../../lib/dates";
 
 const COMMON_CURRENCIES = ["USD", "EUR", "GBP", "AUD", "CAD", "INR", "AED", "SGD", "NZD", "ZAR"];
 const NO_JOB = "__none__";
@@ -100,8 +101,8 @@ export function VendorBillBuilder({ bill, source }: { bill?: VendorBill; source?
   const [jobId, setJobId] = useState(from?.jobId ?? NO_JOB);
   const [billNumber, setBillNumber] = useState(bill?.billNumber ?? "");
   const [currency, setCurrency] = useState(from?.currency ?? "USD");
-  const [date, setDate] = useState<Date | undefined>(bill?.date ? new Date(bill.date) : new Date());
-  const [dueDate, setDueDate] = useState<Date | undefined>(bill?.dueDate ? new Date(bill.dueDate) : undefined);
+  const [date, setDate] = useState<Date | undefined>(bill?.date ? fromIsoDate(bill.date) : new Date());
+  const [dueDate, setDueDate] = useState<Date | undefined>(bill?.dueDate ? fromIsoDate(bill.dueDate) : undefined);
   const [notes, setNotes] = useState(from?.notes ?? "");
   const [lines, setLines] = useState<EditableVendorBillLine[]>(bill ? toEditableLines(bill) : source ? toEditableLines(source).map((l) => ({ ...l, key: newKey() })) : [blankLine()]);
   // US-TAX-13 — the place of supply follows the contact and switches item lines between CGST + SGST and IGST.
@@ -209,8 +210,8 @@ export function VendorBillBuilder({ bill, source }: { bill?: VendorBill; source?
       jobId: jobId === NO_JOB ? null : jobId,
       billNumber,
       currency,
-      date: date ? date.toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
-      dueDate: dueDate ? dueDate.toISOString().slice(0, 10) : null,
+      date: date ? toIsoDate(date) : toIsoDate(new Date()),
+      dueDate: dueDate ? toIsoDate(dueDate) : null,
       notes: notes || null,
       // US-AI-06 — the bill says it was filled in with AI.
       aiAssisted: aiAssisted || undefined,

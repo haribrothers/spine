@@ -20,6 +20,17 @@ What landed, newest first. Add an entry with every change, in the format at the 
 - Milestones already lost this way aren't brought back: add them again, or restore them from a backup.
 - **Tests:** `jobs-ownership.integration.test.ts` (edit one, drop one, add one), and `number-and-date-inputs.spec.ts` edits one in the browser. QA section 297.
 
+### 2026-12-25 — Fix: numbers can be typed and dates picked without surprises
+
+- **Amounts:** an amount field added its decimals after the first digit and moved the cursor to the end, so 1250 became 1.00. It now keeps what's typed and writes it in full when you leave the field. It can be emptied, and takes pasted amounts such as ₹1,250.50, 1,20,000 or 1.250,50.
+- **Quantity, discount and retention:** 1.05 became 15, because the zero after the point was lost. These fields use the new `NumberInput`, as do the numbering and document settings, which couldn't be emptied. Scrolling the page no longer changes a focused number.
+- **Dates:** a picked day was saved as the day before in time zones ahead of UTC (India, for one), on quotes, vendor bills, expenses, jobs, milestones and accounting periods, and shown as the day before in those behind it, on invoices too. Days are now read and written in one place, `apps/web/src/lib/dates.ts`.
+- **Fixed milestone amounts** in currencies without two decimals (JPY, KWD) were saved 100 times too large, or 10 times too small. They use the job's currency.
+- **Meetings:** typing a year in Start or End no longer blanks the field, and an empty one is asked for instead of failing.
+- **Cursor and lists:** the cursor stays put in the fields that change what's typed (number prefixes, HSN/SAC, GSTIN, currency), and the arrow keys can pick the second of two options with the same name.
+- Dates and amounts already saved wrong aren't changed: nothing tells them from ones meant that way. Check recent valid-until and due dates if you're ahead of UTC.
+- **Tests:** `typed-decimal.test.ts`, `typing.test.tsx` (key by key), `number-input.a11y.test.tsx`, `dates.test.ts`, and `number-and-date-inputs.spec.ts` in India and US time. `NumberInput` has its design-system page. QA section 297.
+
 ### 2026-12-25 — Tests: the nightly checks the images it builds, and a random failure
 
 - **Restore and upgrade checks:** once a version was published, `install.sh`'s pull replaced the images built from the commit with the published ones, so the nightly checked the last release. `restore-verify.sh` and `upgrade-verify.sh` now never pull Spine's own images, and fail if a container runs any other (`scripts/ci/built-images.sh`). `install.sh` and `upgrade.sh` are unchanged.

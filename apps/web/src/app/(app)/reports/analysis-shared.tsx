@@ -10,8 +10,9 @@ import { useCapabilities } from "../../../lib/capabilities-context";
 import { formatMoney, orgLocaleTag } from "../../../lib/money";
 import { useMyRole } from "../../../lib/role-context";
 import { useT } from "../../../lib/i18n";
+import { toIsoDate } from "../../../lib/dates";
 
-export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const iso = (d: Date) => toIsoDate(d);
 export const day = (s: string) => new Date(`${s}T00:00:00`).toLocaleDateString(orgLocaleTag(), { month: "short", day: "numeric", year: "numeric" });
 
 /** The first day of the current quarter. */

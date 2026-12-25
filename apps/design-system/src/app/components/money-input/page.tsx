@@ -31,9 +31,11 @@ export default function MoneyInputPage() {
         <FeatureList
           items={[
             "Backed by @spine/shared's toDecimalString/fromDecimalString so formatting can never drift from the ledger's own money math.",
-            "Rejects keystrokes that would produce more fractional digits than the currency's minor-unit exponent supports.",
+            "What's typed stays as typed, cursor included, and is written in full (\"5\" -> \"5.00\") on leaving the field. A value changed from outside — prefilled or capped — shows at once.",
+            "Refuses letters, a minus sign, and more decimals than the currency has; the cursor stays where it was.",
+            "Takes pasted amounts as people write them: \"₹1,250.00\", \"1,20,000\", \"1.250,50\".",
+            "A zero amount empties when the field is entered, so typing starts the amount; left empty, it's zero.",
             "Correctly handles zero-decimal (JPY) and three-decimal (KWD, BHD, OMR) currencies, not just the common 2-decimal case.",
-            "Snaps back to canonical formatting (e.g. \"5\" -> \"5.00\") on blur.",
           ]}
         />
       </DocSection>

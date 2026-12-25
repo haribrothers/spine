@@ -25,6 +25,7 @@ import { apiClient, ApiError } from "../../../lib/api-client";
 import { SavedToast } from "../saved-toast";
 import { ChartOfAccountsStep, type AccountsByType } from "../../onboarding/steps/chart-of-accounts-step";
 import { useT } from "../../../lib/i18n";
+import { toIsoDate } from "../../../lib/dates";
 
 const ACCOUNT_TYPES = ["asset", "liability", "equity", "income", "expense"] as const;
 
@@ -212,7 +213,7 @@ function PeriodCloseSection() {
     setCreating(true);
     setError(null);
     try {
-      await apiClient.post("/org/fiscal-periods", { startDate: toDateParam(startDate), endDate: toDateParam(endDate) });
+      await apiClient.post("/org/fiscal-periods", { startDate: toIsoDate(startDate), endDate: toIsoDate(endDate) });
       load();
     } catch (err) {
       setError(err instanceof Error ? err.message : t("settings.accounts.periodCreateError"));
@@ -275,10 +276,6 @@ function PeriodCloseSection() {
       )}
     </div>
   );
-}
-
-function toDateParam(d: Date): string {
-  return d.toISOString().slice(0, 10);
 }
 
 function startOfMonth(): Date {
