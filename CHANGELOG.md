@@ -13,6 +13,11 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-24 — Fix: the API image builds again (nightly checks)
+
+- **What was wrong:** the nightly self-hosting checks failed from 2026-12-05. `node:22-alpine` had moved to Alpine 3.25, which doesn't package `postgresql16-client`, so the API image stopped building. A release would have failed the same way. Published images aren't affected.
+- **Fix:** the API and web images are built on `node:22-alpine3.24`, so the Alpine version changes only when we change it.
+
 ### 2026-11-24 — Version 1.0.0-beta.7
 
 - **Version 1.0.0-beta.7**, the first release from the fresh repository: the cleanup below, with release notes in `.github/release-notes/v1.0.0-beta.7.md`. The version, the download commands, the three Compose files' default image tag and the API reference's version say `1.0.0-beta.7`.

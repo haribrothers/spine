@@ -1,4 +1,8 @@
-FROM node:22-alpine AS base
+# The Alpine version is pinned: 3.25 has no postgresql16-client (installed
+# below), and a plain node:22-alpine moves to each new Alpine by itself.
+# Before raising it, check that release still packages the client for the
+# database's PostgreSQL version. Keep docker/Dockerfile.web on the same one.
+FROM node:22-alpine3.24 AS base
 # better-auth/drizzle-orm declare better-sqlite3 as a peer dep (one of
 # several drivers Drizzle supports) even though this app only ever uses
 # the Postgres driver — pnpm still attempts to build its native addon
@@ -47,7 +51,7 @@ RUN pnpm install --frozen-lockfile --prod --filter @spine/api...
 # glibc (this image is Alpine): about a gigabyte nobody downloads.
 RUN cd node_modules/.pnpm && rm -rf next@* @next+swc-* react-native@* @react-native+* expo@* expo-* hermes-* typescript@* @napi-rs+canvas-*-gnu@* @img+sharp-*
 
-FROM node:22-alpine AS runtime
+FROM node:22-alpine3.24 AS runtime
 WORKDIR /repo
 ENV NODE_ENV=production
 COPY --from=prod-deps /repo /repo
