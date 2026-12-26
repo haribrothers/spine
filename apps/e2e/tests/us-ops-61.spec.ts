@@ -52,6 +52,14 @@ async function firstHref(page: Page, prefix: string): Promise<string> {
   return href!;
 }
 
+/** The shared org gains invoices as other tests run, so a draft may not be among the newest: filter to drafts (US-INV-28). */
+async function openDraftInvoice(page: Page) {
+  await page.goto("/invoices?status=draft");
+  // An invoice's own link has its id (with hyphens); "/invoices/new" and "/invoices/recurring" don't.
+  await page.locator('a[href^="/invoices/"][href*="-"]:visible').first().click();
+  await page.waitForURL(/\/invoices\/[0-9a-f-]{36}/);
+}
+
 test.describe("US-OPS-61 · fix what's broken on a phone today", () => {
   test("a job's tabs are one row: no label or count overlaps another or wraps", async ({ page, seededOrg: _ }) => {
     await page.goto("/jobs");
@@ -62,10 +70,7 @@ test.describe("US-OPS-61 · fix what's broken on a phone today", () => {
   });
 
   test("an invoice's Edit, Preview PDF and Issue invoice fit inside the screen", async ({ page, seededOrg: _ }) => {
-    await page.goto("/invoices");
-    await page.waitForLoadState("networkidle");
-    await page.getByText("Draft", { exact: true }).first().click();
-    await page.waitForURL(/\/invoices\/.+/);
+    await openDraftInvoice(page);
     // Since US-OPS-58: Issue invoice is the bar at the bottom; Edit and Preview PDF are under ⋯.
     const issue = (await page.locator("[data-action-bar]").getByRole("button", { name: /^Issue invoice$/ }).boundingBox())!;
     expect(issue.x).toBeGreaterThanOrEqual(0);
@@ -117,10 +122,7 @@ test.describe("US-OPS-61 · the breadcrumb at tablet width", () => {
   test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true });
 
   test("at tablet width a record's breadcrumb sits on one line (under 768px it isn't shown, US-OPS-54)", async ({ page, seededOrg: _ }) => {
-    await page.goto("/invoices");
-    await page.waitForLoadState("networkidle");
-    await page.getByText("Draft", { exact: true }).first().click();
-    await page.waitForURL(/\/invoices\/.+/);
+    await openDraftInvoice(page);
     const crumb = page.getByRole("navigation", { name: "Breadcrumb" });
     await expect(crumb).toBeVisible();
     // Each item's text sits on the same line: their vertical centres agree.

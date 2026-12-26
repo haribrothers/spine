@@ -17,6 +17,7 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 - Metro watched the whole repository and refreshed the running app when any file changed: a web build, an uploaded file, an E2E trace. It now ignores the other apps, docs, backups and Turborepo's logs; a change in the app or in `packages/` still refreshes it. Released apps were never affected.
 - The setup is shared by every native app: `@spine/ui-native/metro-config-base`, also used by `scripts/create-native-app.mjs`. **Test:** `metro-config-base.test.ts`.
+- **Tests:** `us-ops-61` opens a draft from the invoices filtered to drafts, so it no longer depends on one being among the newest ten.
 
 ### 2026-12-26 — Security fixes from the two-factor review
 
