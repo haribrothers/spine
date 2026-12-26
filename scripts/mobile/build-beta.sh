@@ -18,7 +18,7 @@
 #   SPINE_ANDROID_KEY_PASSWORD, all checked before anything is built. Every
 #   update must be signed with the same keystore, so keep it, and its
 #   passwords, safe and backed up.
-# The build number is the commit count, so each build is newer than the last.
+# The build number is 1000 plus the commit count, so each build is newer than the last.
 set -eu
 
 say() { printf '%s\n' "$*"; }
@@ -49,7 +49,9 @@ app="$repo/apps/mobile"
 version=$(node -p "require('$repo/package.json').version")
 tag=$(git -C "$repo" describe --tags --exact-match 2>/dev/null || true)
 [ "$tag" = "v$version" ] || say "Note: this commit isn't tagged v$version, so this build won't match a release."
-SPINE_BUILD_NUMBER=$(git -C "$repo" rev-list --count HEAD)
+# Android installs an update only when its number is higher. The betas up to 1.0.0-beta.6
+# went up to build 751, before this repository's history began, so counting starts at 1000.
+SPINE_BUILD_NUMBER=$((1000 + $(git -C "$repo" rev-list --count HEAD)))
 export SPINE_BUILD_NUMBER
 # Gradle and Xcode start Expo's bundler with plain `node`, not pnpm's launcher,
 # so they need pnpm's hoisted packages on NODE_PATH as the launcher sets it
