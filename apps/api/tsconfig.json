@@ -5,7 +5,10 @@
     "outDir": "./dist",
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true,
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    // Nothing imports the API's types. Writing them out fails in the Docker image (TS2742), whose install has fewer packages.
+    "declaration": false,
+    "declarationMap": false
   },
   "include": ["src"]
 }
