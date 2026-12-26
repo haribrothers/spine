@@ -34,6 +34,9 @@ test.describe("US-INV-16", () => {
     await expect(page.getByText("Your changes have been saved.").first()).toBeVisible();
 
     await page.keyboard.press("Escape");
+    // Closed, and out of the address, before the reload: otherwise Settings may open again by itself.
+    await expect(page.getByTestId("settings-dialog")).toBeHidden();
+    await expect(page).not.toHaveURL(/settings=/);
     await page.reload();
     dialog = await openPane(page);
     await expect(dialog.getByLabel("How customers can pay")).toHaveValue(instructions);
