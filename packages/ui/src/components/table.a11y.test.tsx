@@ -119,4 +119,15 @@ describe("Table a11y", () => {
     expect(screen.queryByText("Lines of INV-2026-0043")).toBeNull();
     await expectNoA11yViolations(container);
   });
+
+  it("US-OPS-65: pins the actions column, on every kind of row, and only when it's the last one", async () => {
+    const actions: TableColumn<Invoice> = { key: "actions", header: "Actions", render: (row) => <button type="button">Edit {row.number}</button> };
+    const { container, rerender } = render(<Table columns={[...columns, actions]} data={invoices} rowKey={(row) => row.id} footer={{ number: "Total" }} />);
+    // The header, three rows and the totals row.
+    expect(container.querySelectorAll("[data-pin-end]")).toHaveLength(5);
+    expect(screen.getByRole("button", { name: "Edit INV-2026-0041" }).closest("td")!.hasAttribute("data-pin-end")).toBe(true);
+    await expectNoA11yViolations(container);
+    rerender(<Table columns={[actions, ...columns]} data={invoices} rowKey={(row) => row.id} />);
+    expect(container.querySelectorAll("[data-pin-end]")).toHaveLength(0);
+  });
 });

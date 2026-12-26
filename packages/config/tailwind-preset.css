@@ -522,6 +522,42 @@
   }
 }
 
+/*
+ * US-OPS-65 — a row's actions (`data-pin-end` on the cell) stay at the right edge of a ScrollX while
+ * the other columns scroll under them. The cell is opaque: the surface with its row's tint
+ * (`--row-tint`) over it. Its soft edge shows only while there's more to the right.
+ */
+@media (min-width: 768px) {
+  [data-pin-end] {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background-color: var(--color-surface);
+    background-image: linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent));
+  }
+  [data-pin-end]::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    right: 100%;
+    width: 12px;
+    pointer-events: none;
+    opacity: 0;
+    background-image: linear-gradient(to left, color-mix(in oklab, var(--color-on-surface) 14%, transparent), transparent);
+  }
+  [data-more-end] [data-pin-end]::before {
+    opacity: 1;
+  }
+  /* A shadow in dark mode too, not a glow. */
+  [data-theme="dark"] [data-pin-end]::before {
+    background-image: linear-gradient(to left, color-mix(in oklab, var(--color-scrim) 70%, transparent), transparent);
+  }
+  /* A control reached with the keyboard scrolls clear of the pinned cell. */
+  :has(> table [data-pin-end]) {
+    scroll-padding-right: 72px;
+  }
+}
+
 /* US-OPS-57 — a StatCard inside a ChipStrip is a compact chip on a phone: label and figure. */
 @media (max-width: 767.98px) {
   [data-chip-strip] [data-stat-card] {

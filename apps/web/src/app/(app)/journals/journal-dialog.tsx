@@ -158,13 +158,13 @@ export function JournalDialog({
           <ScrollX label={t("ui.scrollX.label")} className="rounded-md border border-border">
             <table className="w-full text-[13px]" data-testid="journal-lines">
               <thead>
-                <tr className="border-b border-border bg-surface-sunken text-left text-on-surface-muted">
+                <tr className="border-b border-border bg-surface-sunken text-left text-on-surface-muted [--row-tint:var(--color-surface-sunken)]">
                   <th className="px-3 py-2 font-medium">{t("journals.dialog.colAccount")}</th>
                   <th className="px-3 py-2 font-medium">{t("journals.dialog.colDescription")}</th>
                   <th className="px-3 py-2 text-right font-medium">{t("journals.dialog.colDebit")}</th>
                   <th className="px-3 py-2 text-right font-medium">{t("journals.dialog.colCredit")}</th>
                   {jobsOn && <th className="px-3 py-2 font-medium">{t("journals.dialog.colJob")}</th>}
-                  <th className="px-1 py-2">
+                  <th data-pin-end="" className="px-1 py-2">
                     <span className="sr-only">{t("journals.dialog.remove")}</span>
                   </th>
                 </tr>
@@ -209,7 +209,7 @@ export function JournalDialog({
                         </Select>
                       </td>
                     )}
-                    <td className="px-1 py-2">
+                    <td data-pin-end="" className="px-1 py-2">
                       {lines.length > 2 && (
                         <Button variant="ghost" size="icon" aria-label={t("journals.dialog.removeLine", { n: i + 1 })} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}>
                           <X size={14} />

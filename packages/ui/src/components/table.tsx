@@ -49,7 +49,7 @@ export function phoneRoles<T>(columns: TableColumn<T>[]): Map<string, TablePhone
     if (column) roles.set(column.key, role);
   };
   pick("select", (c) => c.key === "select");
-  pick("action", (c) => c.key === "actions");
+  pick("action", (c) => c.key === ACTIONS_KEY);
   pick("action", (c) => c.header === "" && c.key !== "select");
   pick("badge", (c) => /status|state/i.test(c.key));
   pick("title", () => true);
@@ -63,6 +63,12 @@ export function phoneRoles<T>(columns: TableColumn<T>[]): Map<string, TablePhone
 // The phone row's slots, named once here (outside JSX).
 const ROLE_TITLE: TablePhoneRole = "title";
 const ROLE_SUBTITLE: TablePhoneRole = "subtitle";
+
+/** The key of the column that holds a row's actions, on every list. */
+const ACTIONS_KEY = "actions";
+
+/** US-OPS-65: a pinned cell covers what scrolls under it, so it's opaque and takes its row's tint from this variable. */
+const HOVER_TINT = "hover:[--row-tint:var(--color-surface-sunken)]";
 
 /** US-OPS-56: a phone list shows this many rows, then Load more adds as many again. */
 export const PHONE_PAGE = 25;
@@ -175,6 +181,9 @@ export function Table<T>({
   const phone = usePhone();
   // US-RPT-41: a grid's first column held in place on a phone.
   const stick = (column: TableColumn<T>, bg: string) => (stickyFirstColumn && phone && column === columns[0] ? cn("sticky left-0 z-[1] shadow-[1px_0_0_var(--color-border)]", bg) : "");
+  // US-OPS-65: the row actions stay at the right edge while the other columns scroll under them.
+  const last = columns[columns.length - 1];
+  const pin = (column: TableColumn<T>) => (column === last && column.key === ACTIONS_KEY ? "" : undefined);
   const [phoneShown, setPhoneShown] = useState(PHONE_PAGE);
   const [sortState, setSortState] = useState<TableSort | null>(null);
   const sortControlled = sortProp !== undefined;
@@ -391,7 +400,7 @@ export function Table<T>({
       <ScrollX label={t("ui.scrollX.label")} className="rounded-lg border border-border bg-surface">
         <table className="w-full border-collapse text-[13px]">
           <thead className="sticky top-0 z-[var(--z-sticky-header)] border-b border-border bg-surface-sunken">
-            <tr>
+            <tr className="[--row-tint:var(--color-surface-sunken)]">
               {expandable && (
                 <th className="w-10 px-2 py-2">
                   <span className="sr-only">{t("ui.table.open")}</span>
@@ -410,6 +419,7 @@ export function Table<T>({
               {columns.map((column) => (
                 <th
                   key={column.key}
+                  data-pin-end={pin(column)}
                   aria-sort={
                     column.sortValue
                       ? sort?.key === column.key
@@ -458,10 +468,11 @@ export function Table<T>({
                   const isExpanded = expanded.has(group.key);
                   return (
                     <Fragment key={group.key}>
-                      <tr className="border-b border-border last:border-0 hover:bg-surface-sunken">
+                      <tr className={cn("border-b border-border last:border-0 hover:bg-surface-sunken", HOVER_TINT)}>
                         {columns.map((column, columnIndex) => (
                           <td
                             key={column.key}
+                            data-pin-end={pin(column)}
                             className={cn(
                               "whitespace-nowrap px-3 py-2 text-on-surface",
                               column.align === "right" ? "text-right" : "text-left",
@@ -488,10 +499,11 @@ export function Table<T>({
                       </tr>
                       {isExpanded &&
                         group.rest.map((row) => (
-                          <tr key={rowKey(row)} className="border-b border-border bg-surface-sunken/40 last:border-0 hover:bg-surface-sunken">
+                          <tr key={rowKey(row)} className={cn("border-b border-border bg-surface-sunken/40 last:border-0 [--row-tint:color-mix(in_oklab,var(--color-surface-sunken)_40%,transparent)] hover:bg-surface-sunken", HOVER_TINT)}>
                             {columns.map((column, columnIndex) => (
                               <td
                                 key={column.key}
+                                data-pin-end={pin(column)}
                                 className={cn(
                                   "whitespace-nowrap px-3 py-2 text-on-surface-muted",
                                   column.align === "right" ? "text-right" : "text-left",
@@ -520,7 +532,12 @@ export function Table<T>({
                   <Fragment key={key}>
                   <tr
                     aria-selected={selectable ? isSelected : undefined}
-                    className={cn("border-b border-border last:border-0 hover:bg-surface-sunken", isSelected && "bg-info-bg/70 hover:bg-info-bg", isOpen && "bg-surface-sunken/60")}
+                    className={cn(
+                      "border-b border-border last:border-0 hover:bg-surface-sunken",
+                      HOVER_TINT,
+                      isSelected && "bg-info-bg/70 [--row-tint:color-mix(in_oklab,var(--color-info-bg)_70%,transparent)] hover:bg-info-bg hover:[--row-tint:var(--color-info-bg)]",
+                      isOpen && "bg-surface-sunken/60 [--row-tint:color-mix(in_oklab,var(--color-surface-sunken)_60%,transparent)]",
+                    )}
                   >
                     {expandable && (
                       <td className="w-10 px-2 py-2">
@@ -544,6 +561,7 @@ export function Table<T>({
                     {columns.map((column) => (
                       <td
                         key={column.key}
+                        data-pin-end={pin(column)}
                         className={cn(
                           "whitespace-nowrap px-3 py-2 text-on-surface",
                           column.align === "right" ? "text-right" : "text-left",
@@ -567,11 +585,11 @@ export function Table<T>({
           </tbody>
           {footer && (
             <tfoot>
-              <tr className="border-t border-border bg-surface-sunken font-semibold text-on-surface">
+              <tr className="border-t border-border bg-surface-sunken font-semibold text-on-surface [--row-tint:var(--color-surface-sunken)]">
                 {expandable && <td />}
                 {selectable && !groupBy && <td />}
                 {columns.map((column) => (
-                  <td key={column.key} className={cn("whitespace-nowrap px-3 py-2.5", column.align === "right" ? "text-right tabular-nums" : "text-left", stick(column, "bg-surface-sunken"))}>
+                  <td key={column.key} data-pin-end={pin(column)} className={cn("whitespace-nowrap px-3 py-2.5", column.align === "right" ? "text-right tabular-nums" : "text-left", stick(column, "bg-surface-sunken"))}>
                     {footer[column.key]}
                   </td>
                 ))}

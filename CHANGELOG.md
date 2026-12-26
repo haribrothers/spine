@@ -13,6 +13,11 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-26 — US-OPS-65: a row's actions stay in view in a wide table
+
+- From 768px up, the last column of a table (⋯, or a row's buttons) stays at the right edge while the other columns scroll under it, with a soft edge while there's more to see. It has the row's own hover and selected tint. It covers every list, the opening balances tabs, a payment's "Applied to" and a journal entry's lines.
+- **Tests:** `us-ops-65.spec.ts`, and `Table` and `ScrollX` component tests. QA section 301.
+
 ### 2026-12-26 — US-OPS-64: a PDF shows its first page where it's attached
 
 - A PDF receipt was an empty box in the expense form, on the expense and when approving it: the page embedded the file, which the API's security headers rightly refuse. Its first page is now a picture, there and in every record's Attachments. A PDF that can't be drawn keeps its badge, or says there's no preview.
