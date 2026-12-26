@@ -15,10 +15,10 @@ test.describe("US-JOB-39", () => {
     const photos = page.getByTestId("job-photos");
     await expect(photos.getByTestId("photo-tile")).toHaveCount(3);
 
-    // From the menu: Open, Download, then Delete photo after a divider.
+    // From the menu: Open, Download, Edit details (US-JOB-40), then Delete photo after a divider.
     await photos.getByRole("button", { name: "Actions for Wrong site" }).click();
     const menu = page.getByRole("menu");
-    await expect(menu.getByRole("menuitem")).toHaveText(["Open", "Download", "Delete photo"]);
+    await expect(menu.getByRole("menuitem")).toHaveText(["Open", "Download", "Edit details", "Delete photo"]);
     await menu.getByRole("menuitem", { name: "Delete photo" }).click();
     const dialog = page.getByTestId("photo-delete-dialog");
     await expect(dialog).toContainText("Delete this photo?");
@@ -53,7 +53,7 @@ test.describe("US-JOB-39", () => {
 
     await page.goto(`/jobs/${job.id}?tab=photos`);
     const photos = page.getByTestId("job-photos");
-    await expect(photos).toContainText("Photos with an invoiced milestone are locked: only an Owner can delete them, with a reason.");
+    await expect(photos).toContainText("Photos with an invoiced milestone are locked: only an Owner can edit them, or delete them with a reason.");
     await photos.getByTestId("photo-menu").first().click();
     await page.getByRole("menuitem", { name: "Delete photo" }).click();
 

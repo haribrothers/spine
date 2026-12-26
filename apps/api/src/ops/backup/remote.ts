@@ -1,7 +1,10 @@
+import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { basename } from "node:path";
-import { DeleteObjectsCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 
 /**
  * US-OPS-03 (D-105) — the off-site copy: `BACKUP_REMOTE=s3://<bucket>/<folder>`
@@ -92,12 +95,24 @@ export function backupsToPrune(names: string[], days = 7, weeks = 4): string[] {
   return dated.filter((b) => !keep.has(b.name)).map((b) => b.name);
 }
 
+async function putArchive(s3: S3Client, config: RemoteConfig, archive: string, onBytes?: (sent: number) => void): Promise<string> {
+  const key = `${config.prefix}${basename(archive)}`;
+  const body = createReadStream(archive);
+  const timer = onBytes ? setInterval(() => onBytes(body.bytesRead), 500) : null;
+  try {
+    await s3.send(new PutObjectCommand({ Bucket: config.bucket, Key: key, Body: body, ContentLength: (await stat(archive)).size, ContentType: "application/octet-stream" }));
+  } finally {
+    if (timer) clearInterval(timer);
+    body.destroy();
+  }
+  return key;
+}
+
 /** Uploads the archive, then prunes the folder. Returns the object key and how many old copies were deleted. */
 export async function uploadAndPrune(config: RemoteConfig, archive: string): Promise<{ key: string; pruned: number }> {
   const s3 = client(config);
   try {
-    const key = `${config.prefix}${basename(archive)}`;
-    await s3.send(new PutObjectCommand({ Bucket: config.bucket, Key: key, Body: createReadStream(archive), ContentLength: (await stat(archive)).size, ContentType: "application/octet-stream" }));
+    const key = await putArchive(s3, config, archive);
     const names: string[] = [];
     let token: string | undefined;
     do {
@@ -110,6 +125,38 @@ export async function uploadAndPrune(config: RemoteConfig, archive: string): Pro
       await s3.send(new DeleteObjectsCommand({ Bucket: config.bucket, Delete: { Objects: prune.slice(i, i + 1000).map((n) => ({ Key: `${config.prefix}${n}` })) } }));
     }
     return { key, pruned: prune.length };
+  } finally {
+    s3.destroy();
+  }
+}
+
+/**
+ * US-SET-35 (D-290) — uploads the backup made before the business is deleted,
+ * and prunes nothing: it's named `spine-final-…`, which `backupsToPrune`
+ * leaves alone, so later backups never remove it either. Then reads it back
+ * and compares every byte with the archive here; a copy that doesn't match is
+ * removed and fails.
+ */
+export async function uploadAndReadBack(config: RemoteConfig, archive: string, on: { sent?: (bytes: number) => void; read?: (bytes: number) => void } = {}): Promise<{ key: string }> {
+  const s3 = client(config);
+  try {
+    const key = await putArchive(s3, config, archive, on.sent);
+    const local = createHash("sha256");
+    await pipeline(createReadStream(archive), local);
+    const remote = createHash("sha256");
+    const object = await s3.send(new GetObjectCommand({ Bucket: config.bucket, Key: key }));
+    if (!(object.Body instanceof Readable)) throw new Error("The backup storage returned nothing for the copy just uploaded.");
+    let read = 0;
+    for await (const chunk of object.Body) {
+      remote.update(chunk as Buffer);
+      read += (chunk as Buffer).length;
+      on.read?.(read);
+    }
+    if (remote.digest("hex") !== local.digest("hex")) {
+      await s3.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: key })).catch(() => {});
+      throw new Error("The copy in your backup storage doesn't match the backup that was sent.");
+    }
+    return { key };
   } finally {
     s3.destroy();
   }

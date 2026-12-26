@@ -15,6 +15,24 @@ export const MIGRATIONS_FOLDER = resolve(__dirname, "../../drizzle");
 /** How many pre-migration snapshots to keep (D-264). */
 export const SNAPSHOTS_KEPT = 3;
 
+const SNAPSHOT_NAME = /^spine-snapshot-(\d{8}-\d{6})-.*\.dump$/;
+
+/** `SNAPSHOTS_DIR` when set; otherwise `/data/snapshots` (its own volume) in production and `.data/snapshots` in development. */
+export function resolveSnapshotsDir(env: NodeJS.ProcessEnv = process.env): string {
+  return env.SNAPSHOTS_DIR || (env.NODE_ENV === "production" ? "/data/snapshots" : ".data/snapshots");
+}
+
+/** US-SET-35 — deletes the snapshots taken up to a moment: they hold the whole database as it was. */
+export async function deleteSnapshots(upTo: Date, dir = resolveSnapshotsDir()): Promise<number> {
+  const names = await readdir(dir).catch((err: NodeJS.ErrnoException) => {
+    if (err.code === "ENOENT") return [] as string[];
+    throw err;
+  });
+  const due = names.filter((name) => (SNAPSHOT_NAME.exec(name)?.[1] ?? "9") <= stamp(upTo));
+  for (const name of due) await rm(join(dir, name), { force: true });
+  return due.length;
+}
+
 export interface MigrationResult {
   applied: number;
   total: number;
@@ -92,7 +110,7 @@ export async function migrateOnStart(databaseUrl: string, options: MigrateOption
         try {
           log(`Taking a snapshot of the database before ${pending} migration${pending === 1 ? "" : "s"}…`);
           await dump(options.pgDump ?? "pg_dump", databaseUrl, snapshot);
-          const old = (await readdir(options.snapshotDir)).filter((f) => /^spine-snapshot-.*\.dump$/.test(f)).sort().reverse().slice(SNAPSHOTS_KEPT);
+          const old = (await readdir(options.snapshotDir)).filter((f) => SNAPSHOT_NAME.test(f)).sort().reverse().slice(SNAPSHOTS_KEPT);
           for (const f of old) await rm(join(options.snapshotDir, f), { force: true });
         } catch (err) {
           await rm(snapshot, { force: true });

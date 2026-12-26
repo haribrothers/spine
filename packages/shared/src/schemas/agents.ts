@@ -68,7 +68,7 @@ export const AGENT_SUPPORTED_SCOPES = ["openid", "profile", "email", "offline_ac
 export const AGENTS_NEED_HTTPS = "Spine needs an https address before agents can connect. Ask whoever runs your Spine server to set one up.";
 
 /** Why a connection ended (`agent_connections.ended_reason`). */
-export const AGENT_CONNECTION_ENDS = ["disconnected", "owner", "deactivated", "removed", "password_reset", "idle"] as const;
+export const AGENT_CONNECTION_ENDS = ["disconnected", "owner", "deactivated", "removed", "password_reset", "two_factor", "idle"] as const;
 export type AgentConnectionEnd = (typeof AGENT_CONNECTION_ENDS)[number];
 
 /** US-MCP-03 — the agent on the consent and sign-in pages. A self-registered (DCR) agent's name is only what it claims. */

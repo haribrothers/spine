@@ -4,7 +4,7 @@
  * the API logs, and to request paths.
  */
 
-const SECRET_KEYS = "password|newPassword|currentPassword|passphrase|token|accessToken|access_token|refreshToken|refresh_token|idToken|id_token|sessionToken|session_token|secret|clientSecret|client_secret|apiKey|api_key|authorization|cookie|code_verifier|otp|totpCode|backupCode";
+const SECRET_KEYS = "password|newPassword|currentPassword|passphrase|token|accessToken|access_token|refreshToken|refresh_token|idToken|id_token|sessionToken|session_token|secret|clientSecret|client_secret|apiKey|api_key|authorization|cookie|code_verifier|otp|totpCode|backupCodes?|recoveryCodes?|totpURI";
 /** `"password":"…"`, `password=…`, `token: …` — the value goes, the key stays. */
 const KEY_VALUE = new RegExp(`(["']?(?:${SECRET_KEYS})["']?\\s*[:=]\\s*)(?:"[^"]*"|'[^']*'|[^\\s,;&}\\]]+)`, "gi");
 const BEARER = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/g;

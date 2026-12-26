@@ -5,6 +5,8 @@ import { Button, FloatingLabelField, FormRow, FormSection, FullWidthButton, Outl
 import { PASSWORD_LEVEL_LABELS, PASSWORDS_DONT_MATCH_MESSAGE, passwordProblem, passwordStrength } from "@spine/shared/password";
 import { ApiError } from "../../lib/api/errors";
 import { useSession, useSignedInSession } from "../../lib/session/session-provider";
+import { usePendingSummary } from "../../lib/outbox/pending";
+import { confirmSignOut } from "../profile/sign-out";
 import { SignInCompactLogo } from "./sign-in-hero";
 import { useT, formatLocale } from "../../lib/i18n";
 
@@ -29,6 +31,7 @@ export function ChoosePasswordScreen() {
   const t = useT();
   const { choosePassword, signOut } = useSession();
   const { member } = useSignedInSession();
+  const pending = usePendingSummary();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<Errors>({});
@@ -150,7 +153,7 @@ export function ChoosePasswordScreen() {
               <FullWidthButton label={t("mobileApp.choosePassword.save")} onPress={submit} testID="choose-password-submit" />
             )}
             <View className="items-center">
-              <Button variant="ghost" label={t("mobileApp.signOut.signOut")} onPress={() => void signOut()} testID="choose-password-sign-out" />
+              <Button variant="ghost" label={t("mobileApp.signOut.signOut")} onPress={() => confirmSignOut(pending, { signOut: () => void signOut() })} testID="choose-password-sign-out" />
             </View>
           </View>
         </ScrollView>

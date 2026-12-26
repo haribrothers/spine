@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { secondFactorSchema } from "./two-factor.ts";
 import { capabilitySchema } from "./permissions.ts";
 
 // Better Auth's `member.id` is its own generated text id, not a UUID we
@@ -38,6 +39,9 @@ export const assignTeamMembersSchema = z.object({
 
 export const transferPrimaryOwnerSchema = z.object({
   newPrimaryOwnerMemberId: memberIdSchema,
+  /** US-AUTH-23 — both needed when two-factor is on; nothing asks for them when it's off. */
+  password: z.string().min(1).max(200).optional(),
+  code: secondFactorSchema.optional(),
 });
 
 const teamIdsSchema = z.array(z.string().uuid()).max(50);

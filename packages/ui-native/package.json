@@ -9,7 +9,8 @@
     "./tokens": "./src/tokens/index.ts",
     "./navigation": "./src/navigation/index.ts",
     "./tailwind-preset": "./tailwind-preset.js",
-    "./jest-config-base": "./jest-config-base.js"
+    "./jest-config-base": "./jest-config-base.js",
+    "./metro-config-base": "./metro-config-base.js"
   },
   "scripts": {
     "lint": "eslint .",

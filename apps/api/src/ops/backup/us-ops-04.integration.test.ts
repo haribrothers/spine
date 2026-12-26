@@ -49,6 +49,15 @@ describe("US-OPS-04 · restore a backup into a clean install (requires local Pos
     }
   }
 
+  async function twoFactorOn(): Promise<number> {
+    const sql = postgres(target.url, { max: 1, onnotice: () => {} });
+    try {
+      return (await sql<{ n: number }[]>`select count(*)::int as n from "user" where two_factor_enabled`)[0]!.n;
+    } finally {
+      await sql.end();
+    }
+  }
+
   beforeAll(async () => {
     for (const db of [source, target]) await admin.unsafe(`create database ${db.name}`);
     await migrateOnStart(source.url);
@@ -57,6 +66,9 @@ describe("US-OPS-04 · restore a backup into a clean install (requires local Pos
     await sql`insert into organization (id, name, slug, created_at) values (${orgId}, 'Harbour Road Builders', ${`harbour-${suffix}`}, now())`;
     // Better Auth's signing key, encrypted with this install's AUTH_SECRET.
     await sql`insert into jwks (id, public_key, private_key, created_at) values (${`key_${suffix}`}, 'public', 'encrypted-private', now())`;
+    // US-AUTH-22: someone with two-factor on; their key and codes are encrypted with it too.
+    await sql`insert into "user" (id, name, email, two_factor_enabled) values (${`user_${suffix}`}, 'Priya Raman', ${`us-ops-04-${suffix}@example.com`}, true)`;
+    await sql`insert into two_factor (id, secret, backup_codes, user_id) values (${`tf_${suffix}`}, 'encrypted-key', 'encrypted-codes', ${`user_${suffix}`})`;
     for (const [i, id] of fileIds.entries()) {
       await sourceFiles.save(fileKey(orgId, id), bytes[i]!, "application/octet-stream");
       await sql`insert into files (id, org_id, key, storage_driver, original_filename, mime_type, size_bytes) values (${id}, ${orgId}, ${fileKey(orgId, id)}, 'local', ${`f${i}`}, 'application/octet-stream', ${bytes[i]!.length})`;
@@ -72,7 +84,7 @@ describe("US-OPS-04 · restore a backup into a clean install (requires local Pos
   afterAll(async () => {
     for (const db of [source, target]) await admin.unsafe(`drop database if exists ${db.name} with (force)`);
     await admin.end();
-  });
+  }, 60_000);
 
   const restore = (extra: Partial<Parameters<typeof restoreBackup>[0]> = {}) =>
     restoreBackup({ archive, databaseUrl: target.url, readers: { local: targetFiles }, primary: targetFiles, primaryName: "local", pgRestore: pgTool("pg_restore"), ...extra });
@@ -138,11 +150,25 @@ describe("US-OPS-04 · restore a backup into a clean install (requires local Pos
       // Better Auth couldn't decrypt them, and every session check would fail; it makes new ones on first use.
       expect(counts.jwks).toBe(0);
       expect(lines).toContain("Clearing the sign-in keys made with the old AUTH_SECRET…");
+      // US-AUTH-22: nobody could pass the code step with a key that can't be read, so it's off, and says so.
+      expect(counts.two_factor).toBe(0);
+      expect(await twoFactorOn()).toBe(0);
+      expect(lines.join("\n")).toContain("Two-factor sign-in is off for 1 person");
+    } finally {
+      process.env.AUTH_SECRET = saved;
+    }
+    // With --new-secret and no secret here to compare, it can't tell, so it's off too.
+    delete process.env.AUTH_SECRET;
+    try {
+      await restore({ replace: true, newSecret: true });
+      expect(await twoFactorOn()).toBe(0);
     } finally {
       process.env.AUTH_SECRET = saved;
     }
     // With the same secret, the keys come back with everything else.
     await restore({ replace: true });
     expect((await rowCounts(target.url)).jwks).toBe(1);
+    expect((await rowCounts(target.url)).two_factor).toBe(1);
+    expect(await twoFactorOn()).toBe(1);
   }, 180_000);
 });

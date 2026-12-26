@@ -26,6 +26,8 @@ export interface MemberDetailRow extends MemberRow {
   teams: MemberTeamRef[];
   lastActiveAt: Date | null;
   isDemo: boolean;
+  /** US-AUTH-22 */
+  twoFactorEnabled: boolean;
 }
 
 const ONLY_STAFF_AND_FIELD = "Only Staff and Field can be changed this way.";
@@ -78,7 +80,7 @@ export class MembersService {
    */
   async listDetailed(orgId: string): Promise<MemberDetailRow[]> {
     const rows = await this.db
-      .select({ ...this.memberRowSelection, isDemo: member.isDemo })
+      .select({ ...this.memberRowSelection, isDemo: member.isDemo, twoFactorEnabled: user.twoFactorEnabled })
       .from(member)
       .innerJoin(user, eq(member.userId, user.id))
       .where(eq(member.organizationId, orgId));
@@ -321,7 +323,7 @@ export class MembersService {
    * happen in one transaction so the partial-unique-index invariant is
    * never even transiently violated in a way the DB would reject.
    */
-  async transferPrimaryOwner(orgId: string, callerUserId: string, newPrimaryOwnerMemberId: string): Promise<void> {
+  async transferPrimaryOwner(orgId: string, callerUserId: string, newPrimaryOwnerMemberId: string, confirm: () => Promise<void> = async () => {}): Promise<void> {
     const [caller] = await this.db
       .select()
       .from(member)
@@ -337,6 +339,7 @@ export class MembersService {
     if (target.id === caller.id) {
       throw new BadRequestException("Cannot transfer primary ownership to yourself");
     }
+    await confirm();
 
     const names = new Map(
       (await this.db.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, [caller.userId, target.userId]))).map((u) => [u.id, u.name]),

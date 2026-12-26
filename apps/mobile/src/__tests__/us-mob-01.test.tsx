@@ -75,7 +75,7 @@ describe("US-MOB-01 · sign in to my company's Spine on my phone", () => {
   describe("signing in", () => {
     it("returns the bearer token from set-auth-token", async () => {
       fetchMock.mockResolvedValueOnce(jsonResponse(200, { token: "x" }, { "set-auth-token": "session-token" }));
-      await expect(passwordSignIn("https://spine.example/api", "marcus@example.com", "pw")).resolves.toBe("session-token");
+      await expect(passwordSignIn("https://spine.example/api", "marcus@example.com", "pw")).resolves.toEqual({ token: "session-token" });
       const [url, init] = fetchMock.mock.calls[0];
       expect(url).toBe("https://spine.example/api/api/auth/sign-in/email");
       expect(init.headers["X-Spine-Client-Version"]).toBeTruthy();

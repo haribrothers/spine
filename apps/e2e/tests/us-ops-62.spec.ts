@@ -166,6 +166,10 @@ for (const scheme of ["light", "dark"] as const) {
         for (const pane of PANES) {
           await open(page, `/dashboard?settings=${pane}`);
           await expect(page.getByTestId("settings-dialog")).toBeVisible();
+          // A phone opens Settings on its list (US-SET-32): the list is checked once, then each pane.
+          if (pane === PANES[0]) await checkPage(page, "settings", failures, { appShell: false });
+          await page.getByTestId("settings-sections").locator('[aria-current="page"]').click();
+          await expect(page.getByTestId("settings-pane")).toBeVisible();
           await checkPage(page, `settings:${pane}`, failures, { appShell: false });
         }
         for (const route of HELP) {

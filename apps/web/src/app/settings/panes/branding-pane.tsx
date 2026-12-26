@@ -144,7 +144,7 @@ export function BrandingPane() {
                   aria-label={t("settings.branding.pickColour")}
                   value={previewColor}
                   onChange={(e) => setColor(e.target.value.toUpperCase())}
-                  className="h-10 w-10 shrink-0 cursor-pointer rounded-md border border-border-strong bg-surface p-0.5"
+                  className="h-10 w-10 shrink-0 cursor-pointer rounded-md border border-border-strong max-md:w-11 bg-surface p-0.5"
                 />
                 <Input {...field} className="font-mono" value={color} maxLength={7} transform={(text) => text.trim()} onChange={(e) => setColor(e.target.value)} />
               </div>

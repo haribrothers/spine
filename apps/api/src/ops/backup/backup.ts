@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
-import { asc, gt } from "drizzle-orm";
+import { asc, gt, sql } from "drizzle-orm";
 import type { Database } from "../../db/client";
 import { files } from "../../db/schema";
 import { spineVersion } from "../../common/version";
@@ -42,6 +42,8 @@ export interface BackupOptions {
   /** The pg_dump to run (PG_DUMP); `pg_dump` from the PATH by default. */
   pgDump?: string;
   log?: (line: string) => void;
+  /** Called as it goes; `done` and `total` are bytes, while files are being copied. */
+  onProgress?: (stage: "database" | "files" | "archive", done?: number, total?: number) => void;
   now?: Date;
 }
 
@@ -91,6 +93,7 @@ export function pgDumpArgs(databaseUrl: string): string[] {
  */
 export async function createBackup(options: BackupOptions): Promise<BackupResult> {
   const log = options.log ?? (() => {});
+  const progress = options.onProgress ?? (() => {});
   const work = await mkdtemp(join(tmpdir(), "spine-backup-"));
   const tarball = options.passphrase ? join(work, "archive.tar.gz") : options.output;
   try {
@@ -98,17 +101,22 @@ export async function createBackup(options: BackupOptions): Promise<BackupResult
     await mkdir(join(content, "files"), { recursive: true });
 
     log("Dumping the database…");
+    progress("database");
     const dump = join(content, "database.dump");
     await run(options.pgDump ?? "pg_dump", pgDumpArgs(options.databaseUrl), dump);
     const database = { file: "database.dump", bytes: (await stat(dump)).size, sha256: await sha256File(dump) };
 
     log("Copying the stored files…");
+    const [sum] = await options.db.select({ bytes: sql<string>`coalesce(sum(${files.sizeBytes}), 0)` }).from(files);
+    const totalBytes = Number(sum?.bytes ?? 0);
+    let copied = 0;
+    progress("files", 0, totalBytes);
     const entries: BackupManifest["files"]["entries"] = [];
     const missing: BackupManifest["files"]["missing"] = [];
     let after: string | undefined;
     for (;;) {
       const page = await options.db
-        .select({ id: files.id, key: files.key, driver: files.storageDriver })
+        .select({ id: files.id, key: files.key, driver: files.storageDriver, bytes: files.sizeBytes })
         .from(files)
         .where(after ? gt(files.id, after) : undefined)
         .orderBy(asc(files.id))
@@ -127,6 +135,8 @@ export async function createBackup(options: BackupOptions): Promise<BackupResult
           await rm(target, { force: true });
           missing.push({ id: row.id, key: row.key });
         }
+        copied += Number(row.bytes);
+        progress("files", Math.min(copied, totalBytes), totalBytes);
       }
       after = page[page.length - 1]!.id;
     }
@@ -143,6 +153,7 @@ export async function createBackup(options: BackupOptions): Promise<BackupResult
     await writeFile(join(content, "manifest.json"), JSON.stringify(manifest, null, 2));
 
     log("Writing the archive…");
+    progress("archive");
     await run("tar", ["-czf", tarball, "-C", content, "manifest.json", "database.dump", "files"]);
     if (options.passphrase) {
       log("Encrypting it…");

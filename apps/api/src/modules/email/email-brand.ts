@@ -27,6 +27,18 @@ interface BusinessProfile {
   address?: string;
 }
 
+async function businessName(db: Database, orgId: string, profile: BusinessProfile): Promise<string> {
+  if (profile.name?.trim()) return profile.name.trim();
+  const [org] = await db.select({ name: organization.name }).from(organization).where(eq(organization.id, orgId));
+  return org?.name?.trim() || "Spine";
+}
+
+/** The business's name: from its profile, else the organisation's. */
+export async function loadBusinessName(db: Database, orgId: string): Promise<string> {
+  const [row] = await db.select({ value: settings.value }).from(settings).where(and(eq(settings.orgId, orgId), eq(settings.key, "business_profile")));
+  return businessName(db, orgId, (row?.value ?? {}) as BusinessProfile);
+}
+
 /**
  * The business as its emails show it: name and address from
  * `business_profile`, colour and footer text from `branding` (US-SET-10,
@@ -43,11 +55,7 @@ export async function loadEmailBrand(db: Database, orgId: string): Promise<Email
   const currencySetting = rows.find((r) => r.key === "currency")?.value as { locale?: string; code?: string } | undefined;
   const locale = currencySetting?.locale || "en-US";
 
-  let name = profile.name?.trim();
-  if (!name) {
-    const [org] = await db.select({ name: organization.name }).from(organization).where(eq(organization.id, orgId));
-    name = org?.name?.trim() || "Spine";
-  }
+  const name = await businessName(db, orgId, profile);
 
   const footer = [name, profile.address?.replace(/\s*\n\s*/g, ", ").trim(), branding.footer].filter(Boolean).join(" · ");
   return {

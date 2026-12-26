@@ -42,6 +42,7 @@ import {
   Sparkles,
   ShieldCheck,
   ShieldMinus,
+  ShieldOff,
   Send,
   Settings,
   Star,
@@ -133,6 +134,8 @@ export const MENU_ICONS = {
   reactivate: UserCheck,
   /** US-TEAM-24: set a Staff or Field member's password. */
   changePassword: KeyRound,
+  /** US-AUTH-22: turn off a Staff or Field member's two-factor. */
+  resetTwoFactor: ShieldOff,
   /** Teams (US-TEAM-27): take someone off a Team. */
   removeMember: UserMinus,
   /** The user menu (US-AUTH-19). */

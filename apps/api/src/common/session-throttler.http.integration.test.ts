@@ -48,6 +48,13 @@ describe("US-OPS-24 · rate limits count per session, public routes per IP (requ
     expect((await fetch(`${testApp.baseUrl}/contacts`, { headers: { cookie: b.cookie } })).status).toBe(200);
   }, 60_000);
 
+  it("a session can't get a new count by sending a made-up token beside its cookie", async () => {
+    const { cookie } = await member();
+    const address = { "X-Forwarded-For": "203.0.113.77" };
+    const statuses = await burst(LIMIT + 5, () => fetch(`${testApp.baseUrl}/contacts`, { headers: { cookie, ...address, Authorization: `Bearer made.${randomUUID()}` } }));
+    expect(statuses.filter((s) => s === 429).length).toBeGreaterThan(0);
+  }, 60_000);
+
   it("a public route counts per address, whatever cookie is sent", async () => {
     const randomCookie = () => fetch(`${testApp.baseUrl}/public/signup-status`, { headers: { cookie: `better-auth.session_token=${randomUUID()}` } });
     const statuses = await burst(LIMIT + 5, randomCookie);

@@ -45,6 +45,8 @@ export function jobActivityText(item: JobActivityItem, currency: string): { titl
       const n = item.photos ?? 1;
       return { title: translate("jobs.activity.photosAdded", { count: n }), rest: d ? translate("jobs.activity.withDetail", { detail: d }) : null };
     }
+    case "photo_updated":
+      return { title: translate("jobs.activity.photoUpdated"), rest: d ? `· ${d}` : null };
     case "photo_removed":
       return { title: translate("jobs.activity.photoRemoved"), rest: d ? `· ${d}` : null };
     case "note_added":
@@ -69,6 +71,7 @@ const ICONS: Record<JobActivityEntry["type"], React.ComponentType<{ size?: numbe
   variation_order_created: GitBranch,
   variation_order_applied: GitBranch,
   photo_added: ImageIcon,
+  photo_updated: Pencil,
   photo_removed: ImageOff,
   note_added: MessageSquare,
   crew_assigned: Users,

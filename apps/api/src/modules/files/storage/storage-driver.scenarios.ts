@@ -55,6 +55,21 @@ export function storageDriverScenarios(getDriver: () => StorageDriver): void {
     await expect(driver.delete(key)).resolves.toBeUndefined();
   });
 
+  it("US-SET-35: deletes everything of one organisation, and nothing of another", async () => {
+    const driver = getDriver();
+    const mine = `org_${randomUUID().slice(0, 8)}`;
+    const keys = [fileKey(mine, randomUUID()), fileKey(mine, randomUUID())];
+    // The same first letters: only a whole folder name matches.
+    const other = fileKey(`${mine}2`, randomUUID());
+    for (const key of [...keys, other]) await driver.save(key, Buffer.from("photo"), "image/png");
+    await driver.deleteAllFor(mine);
+    for (const key of keys) expect(await driver.exists(key)).toBe(false);
+    expect(await driver.exists(other)).toBe(true);
+    await expect(driver.deleteAllFor(mine)).resolves.toBeUndefined();
+    await expect(driver.deleteAllFor("")).rejects.toThrow();
+    await expect(driver.deleteAllFor("../x")).rejects.toThrow();
+  });
+
   it("never leaves a readable file when an upload fails part-way", async () => {
     const driver = getDriver();
     const key = newKey();

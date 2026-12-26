@@ -48,6 +48,11 @@ export interface StorageDriver {
   /** Throws `StoredObjectMissingError` when the key doesn't exist. */
   openReadStream(key: string, range?: ByteRange): Promise<Readable>;
   delete(key: string): Promise<void>;
+  /**
+   * US-SET-35 — removes everything stored for one organisation (every key
+   * starting `<orgId>/`), including a file no row points at any more.
+   */
+  deleteAllFor(orgId: string): Promise<void>;
   exists(key: string): Promise<boolean>;
   /** `s3` only: a presigned GET URL, so the bytes don't stream through the API. */
   presignedUrl?(

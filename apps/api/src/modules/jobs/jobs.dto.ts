@@ -29,6 +29,18 @@ export class AddJobPhotoDto {
 
   @ApiPropertyOptional({ type: "string", nullable: true })
   caption?: string | null;
+
+  @ApiPropertyOptional({ type: "string", nullable: true, description: "The milestone the photo shows; one of the job's." })
+  milestoneId?: string | null;
+}
+
+/** US-JOB-40 — a field left out stays as it is; null clears it. */
+export class UpdateJobPhotoDto {
+  @ApiPropertyOptional({ type: "string", nullable: true })
+  caption?: string | null;
+
+  @ApiPropertyOptional({ type: "string", nullable: true, description: "The milestone the photo shows; one of the job's. Null makes it a site photo." })
+  milestoneId?: string | null;
 }
 
 /** US-JOB-39 — a reason is required only from an Owner deleting a locked photo. */

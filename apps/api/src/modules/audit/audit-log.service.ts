@@ -38,6 +38,7 @@ export type AuditEntityType =
   | "user"
   // US-SET-16: data exports prepared and downloaded.
   | "data_export"
+  | "final_backup"
   // US-BANK-01: bank, cash and card accounts added, renamed, archived or restored.
   | "money_account"
   // US-BANK-04/05: transfers and other money in or out, recorded and deleted.
@@ -69,6 +70,8 @@ export type AuditEntityType =
   | "ai_request"
   // US-MCP-02 (D-258): connected agents switched on or off, or drafts allowed or not (entity id is the organisation's).
   | "agents_settings"
+  // US-AUTH-22 (D-291): who has to have two-factor on (entity id is the organisation's).
+  | "sign_in_security"
   // US-MCP-03, US-MCP-04 (D-258): an agent connected or disconnected (entity id is the `agent_connections` row's).
   | "agent_connection"
   // US-MCP-08 (D-258): one entry per agent tool call (entity id is the `agent_requests` row's).
@@ -103,7 +106,7 @@ export interface FieldChange {
  */
 @Injectable()
 export class AuditLogService {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(@Inject(DATABASE) private readonly db: Database | Transaction) {}
 
   /**
    * `changes` is a plain array of `{field, from, to}` — a shallow diff of

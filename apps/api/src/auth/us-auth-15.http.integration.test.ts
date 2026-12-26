@@ -42,9 +42,13 @@ describe("US-AUTH-15 · choose a strong password I can see (requires local Postg
     const email = `us-auth-15-change-${randomUUID()}@example.com`;
     createdEmails.push(email);
     const { cookie } = await signUp(testApp.baseUrl, { email, password: "Harbour-view-2026", name: "Changer" });
-    const change = await post("/api/auth/change-password", { currentPassword: "Harbour-view-2026", newPassword: "qwerty123" }, cookie);
+    const change = await fetch(`${testApp.baseUrl}/users/me/password`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "Idempotency-Key": randomUUID(), cookie },
+      body: JSON.stringify({ currentPassword: "Harbour-view-2026", newPassword: "qwerty123" }),
+    });
     expect(change.status).toBe(400);
-    expect(await change.json()).toMatchObject({ code: "PASSWORD_TOO_COMMON" });
+    expect(await change.json()).toMatchObject({ error: "PASSWORD_TOO_COMMON" });
     // The check runs before the token is looked at, so a made-up token shows it too.
     const reset = await post("/api/auth/reset-password", { token: "made-up", newPassword: "iloveyou" });
     expect(reset.status).toBe(400);

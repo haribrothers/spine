@@ -1639,6 +1639,62 @@
         "description": "**Who can call it:** Owners.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/org/members/<id>/password\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
       }
     },
+    "/org/members/{id}/reset-two-factor": {
+      "post": {
+        "operationId": "MembersController_resetTwoFactor",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Members"
+        ],
+        "summary": "Reset two factor",
+        "description": "**Who can call it:** Owners.\n\n```sh\ncurl -X POST \"https://spine.example.com/api/org/members/<id>/reset-two-factor\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      }
+    },
     "/org/members/{id}/deactivate": {
       "put": {
         "operationId": "MembersController_deactivate",
@@ -1909,6 +1965,89 @@
         ],
         "summary": "Transfer primary owner",
         "description": "**Who can call it:** Owners.\n\n```sh\ncurl -X POST \"https://spine.example.com/api/org/members/transfer-primary-owner\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      }
+    },
+    "/org/sign-in-security": {
+      "get": {
+        "operationId": "SignInSecurityController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "SignInSecurity"
+        ],
+        "summary": "Get",
+        "description": "**Who can call it:** Owners.\n\n```sh\ncurl -X GET \"https://spine.example.com/api/org/sign-in-security\" \\\n  -H \"Cookie: better-auth.session_token=<session>\"\n```"
+      },
+      "put": {
+        "operationId": "SignInSecurityController_update",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "SignInSecurity"
+        ],
+        "summary": "Update",
+        "description": "**Who can call it:** Owners.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/org/sign-in-security\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
       }
     },
     "/org/teams": {
@@ -2306,6 +2445,948 @@
         "description": "**Who can call it:** Owners.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/org/teams/<id>/members\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
       }
     },
+    "/users/me": {
+      "get": {
+        "operationId": "UsersController_getMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get me",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X GET \"https://spine.example.com/api/users/me\" \\\n  -H \"Cookie: better-auth.session_token=<session>\"\n```"
+      },
+      "put": {
+        "operationId": "UsersController_updateProfile",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "summary": "Update profile",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      }
+    },
+    "/users/me/password": {
+      "put": {
+        "operationId": "UsersController_changePassword",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "summary": "Change password",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me/password\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      }
+    },
+    "/users/me/email": {
+      "put": {
+        "operationId": "UsersController_changeEmail",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "summary": "Change email",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me/email\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      }
+    },
+    "/users/me/sessions": {
+      "get": {
+        "operationId": "UsersController_listSessions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "summary": "List sessions",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X GET \"https://spine.example.com/api/users/me/sessions\" \\\n  -H \"Cookie: better-auth.session_token=<session>\"\n```"
+      }
+    },
+    "/users/me/sessions/sign-out-others": {
+      "post": {
+        "operationId": "UsersController_endOtherSessions",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "summary": "End other sessions",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X POST \"https://spine.example.com/api/users/me/sessions/sign-out-others\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      }
+    },
+    "/users/me/sessions/{id}": {
+      "delete": {
+        "operationId": "UsersController_endSession",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "summary": "End session",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X DELETE \"https://spine.example.com/api/users/me/sessions/<id>\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\"\n```"
+      }
+    },
+    "/users/me/preferences": {
+      "put": {
+        "operationId": "UsersController_updatePreferences",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "summary": "Update preferences",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me/preferences\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      }
+    },
+    "/users/me/dashboard-layout": {
+      "get": {
+        "operationId": "UsersController_getDashboardLayout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get dashboard layout",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X GET \"https://spine.example.com/api/users/me/dashboard-layout\" \\\n  -H \"Cookie: better-auth.session_token=<session>\"\n```"
+      },
+      "put": {
+        "operationId": "UsersController_updateDashboardLayout",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "summary": "Update dashboard layout",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me/dashboard-layout\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      }
+    },
+    "/users/me/dashboard-basis": {
+      "get": {
+        "operationId": "UsersController_getDashboardBasis",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get dashboard basis",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X GET \"https://spine.example.com/api/users/me/dashboard-basis\" \\\n  -H \"Cookie: better-auth.session_token=<session>\"\n```"
+      },
+      "put": {
+        "operationId": "UsersController_updateDashboardBasis",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "summary": "Update dashboard basis",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me/dashboard-basis\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      }
+    },
+    "/users/me/favourite-reports": {
+      "get": {
+        "operationId": "UsersController_getFavouriteReports",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get favourite reports",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X GET \"https://spine.example.com/api/users/me/favourite-reports\" \\\n  -H \"Cookie: better-auth.session_token=<session>\"\n```"
+      },
+      "put": {
+        "operationId": "UsersController_updateFavouriteReports",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "summary": "Update favourite reports",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me/favourite-reports\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      }
+    },
+    "/users/me/meeting-reminder-lead-minutes": {
+      "put": {
+        "operationId": "UsersController_updateMeetingReminderLeadMinutes",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "summary": "Update meeting reminder lead minutes",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me/meeting-reminder-lead-minutes\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      }
+    },
+    "/users/me/notification-preferences": {
+      "put": {
+        "operationId": "UsersController_updateNotificationPreferences",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Users"
+        ],
+        "summary": "Update notification preferences",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me/notification-preferences\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      }
+    },
+    "/users/me/two-factor": {
+      "get": {
+        "operationId": "TwoFactorController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "TwoFactor"
+        ],
+        "summary": "Status",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X GET \"https://spine.example.com/api/users/me/two-factor\" \\\n  -H \"Cookie: better-auth.session_token=<session>\"\n```"
+      }
+    },
+    "/users/me/two-factor/setup": {
+      "post": {
+        "operationId": "TwoFactorController_setUp",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "TwoFactor"
+        ],
+        "summary": "Set up",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X POST \"https://spine.example.com/api/users/me/two-factor/setup\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      }
+    },
+    "/users/me/two-factor/confirm": {
+      "post": {
+        "operationId": "TwoFactorController_confirm",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "TwoFactor"
+        ],
+        "summary": "Confirm",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X POST \"https://spine.example.com/api/users/me/two-factor/confirm\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      }
+    },
+    "/users/me/two-factor/recovery-codes": {
+      "post": {
+        "operationId": "TwoFactorController_newCodes",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "TwoFactor"
+        ],
+        "summary": "New codes",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X POST \"https://spine.example.com/api/users/me/two-factor/recovery-codes\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      }
+    },
+    "/users/me/two-factor/turn-off": {
+      "post": {
+        "operationId": "TwoFactorController_turnOff",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "TwoFactor"
+        ],
+        "summary": "Turn off",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X POST \"https://spine.example.com/api/users/me/two-factor/turn-off\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      }
+    },
     "/files": {
       "post": {
         "operationId": "FilesController_upload",
@@ -2405,6 +3486,52 @@
         ],
         "summary": "Integrity",
         "description": "**Who can call it:** Owners.\n\n```sh\ncurl -X GET \"https://spine.example.com/api/files/integrity\" \\\n  -H \"Cookie: better-auth.session_token=<session>\"\n```"
+      }
+    },
+    "/files/{id}/preview": {
+      "get": {
+        "operationId": "FilesController_preview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Files"
+        ],
+        "summary": "Preview",
+        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X GET \"https://spine.example.com/api/files/<id>/preview\" \\\n  -H \"Cookie: better-auth.session_token=<session>\"\n```"
       }
     },
     "/files/{id}": {
@@ -8389,719 +9516,6 @@
         "description": "**Who can call it:** Owners.\n\n```sh\ncurl -X DELETE \"https://spine.example.com/api/org/agents/connections/<id>\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\"\n```"
       }
     },
-    "/users/me": {
-      "get": {
-        "operationId": "UsersController_getMe",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or a business rule was broken; `message` says what to change."
-          },
-          "401": {
-            "description": "No session, or it has expired: sign in again."
-          },
-          "403": {
-            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
-          },
-          "404": {
-            "description": "No such record in this business."
-          },
-          "409": {
-            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
-          },
-          "429": {
-            "description": "Too many requests: wait a minute."
-          },
-          "500": {
-            "description": "Something went wrong on the server; the response carries the request id to report."
-          }
-        },
-        "tags": [
-          "Users"
-        ],
-        "summary": "Get me",
-        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X GET \"https://spine.example.com/api/users/me\" \\\n  -H \"Cookie: better-auth.session_token=<session>\"\n```"
-      },
-      "put": {
-        "operationId": "UsersController_updateProfile",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or a business rule was broken; `message` says what to change."
-          },
-          "401": {
-            "description": "No session, or it has expired: sign in again."
-          },
-          "403": {
-            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
-          },
-          "404": {
-            "description": "No such record in this business."
-          },
-          "409": {
-            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
-          },
-          "429": {
-            "description": "Too many requests: wait a minute."
-          },
-          "500": {
-            "description": "Something went wrong on the server; the response carries the request id to report."
-          }
-        },
-        "tags": [
-          "Users"
-        ],
-        "summary": "Update profile",
-        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
-      }
-    },
-    "/users/me/password": {
-      "put": {
-        "operationId": "UsersController_changePassword",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or a business rule was broken; `message` says what to change."
-          },
-          "401": {
-            "description": "No session, or it has expired: sign in again."
-          },
-          "403": {
-            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
-          },
-          "404": {
-            "description": "No such record in this business."
-          },
-          "409": {
-            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
-          },
-          "429": {
-            "description": "Too many requests: wait a minute."
-          },
-          "500": {
-            "description": "Something went wrong on the server; the response carries the request id to report."
-          }
-        },
-        "tags": [
-          "Users"
-        ],
-        "summary": "Change password",
-        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me/password\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
-      }
-    },
-    "/users/me/email": {
-      "put": {
-        "operationId": "UsersController_changeEmail",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or a business rule was broken; `message` says what to change."
-          },
-          "401": {
-            "description": "No session, or it has expired: sign in again."
-          },
-          "403": {
-            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
-          },
-          "404": {
-            "description": "No such record in this business."
-          },
-          "409": {
-            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
-          },
-          "429": {
-            "description": "Too many requests: wait a minute."
-          },
-          "500": {
-            "description": "Something went wrong on the server; the response carries the request id to report."
-          }
-        },
-        "tags": [
-          "Users"
-        ],
-        "summary": "Change email",
-        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me/email\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
-      }
-    },
-    "/users/me/sessions": {
-      "get": {
-        "operationId": "UsersController_listSessions",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or a business rule was broken; `message` says what to change."
-          },
-          "401": {
-            "description": "No session, or it has expired: sign in again."
-          },
-          "403": {
-            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
-          },
-          "404": {
-            "description": "No such record in this business."
-          },
-          "409": {
-            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
-          },
-          "429": {
-            "description": "Too many requests: wait a minute."
-          },
-          "500": {
-            "description": "Something went wrong on the server; the response carries the request id to report."
-          }
-        },
-        "tags": [
-          "Users"
-        ],
-        "summary": "List sessions",
-        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X GET \"https://spine.example.com/api/users/me/sessions\" \\\n  -H \"Cookie: better-auth.session_token=<session>\"\n```"
-      }
-    },
-    "/users/me/sessions/sign-out-others": {
-      "post": {
-        "operationId": "UsersController_endOtherSessions",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or a business rule was broken; `message` says what to change."
-          },
-          "401": {
-            "description": "No session, or it has expired: sign in again."
-          },
-          "403": {
-            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
-          },
-          "404": {
-            "description": "No such record in this business."
-          },
-          "409": {
-            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
-          },
-          "429": {
-            "description": "Too many requests: wait a minute."
-          },
-          "500": {
-            "description": "Something went wrong on the server; the response carries the request id to report."
-          }
-        },
-        "tags": [
-          "Users"
-        ],
-        "summary": "End other sessions",
-        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X POST \"https://spine.example.com/api/users/me/sessions/sign-out-others\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
-      }
-    },
-    "/users/me/sessions/{id}": {
-      "delete": {
-        "operationId": "UsersController_endSession",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or a business rule was broken; `message` says what to change."
-          },
-          "401": {
-            "description": "No session, or it has expired: sign in again."
-          },
-          "403": {
-            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
-          },
-          "404": {
-            "description": "No such record in this business."
-          },
-          "409": {
-            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
-          },
-          "429": {
-            "description": "Too many requests: wait a minute."
-          },
-          "500": {
-            "description": "Something went wrong on the server; the response carries the request id to report."
-          }
-        },
-        "tags": [
-          "Users"
-        ],
-        "summary": "End session",
-        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X DELETE \"https://spine.example.com/api/users/me/sessions/<id>\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\"\n```"
-      }
-    },
-    "/users/me/preferences": {
-      "put": {
-        "operationId": "UsersController_updatePreferences",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or a business rule was broken; `message` says what to change."
-          },
-          "401": {
-            "description": "No session, or it has expired: sign in again."
-          },
-          "403": {
-            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
-          },
-          "404": {
-            "description": "No such record in this business."
-          },
-          "409": {
-            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
-          },
-          "429": {
-            "description": "Too many requests: wait a minute."
-          },
-          "500": {
-            "description": "Something went wrong on the server; the response carries the request id to report."
-          }
-        },
-        "tags": [
-          "Users"
-        ],
-        "summary": "Update preferences",
-        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me/preferences\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
-      }
-    },
-    "/users/me/dashboard-layout": {
-      "get": {
-        "operationId": "UsersController_getDashboardLayout",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or a business rule was broken; `message` says what to change."
-          },
-          "401": {
-            "description": "No session, or it has expired: sign in again."
-          },
-          "403": {
-            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
-          },
-          "404": {
-            "description": "No such record in this business."
-          },
-          "409": {
-            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
-          },
-          "429": {
-            "description": "Too many requests: wait a minute."
-          },
-          "500": {
-            "description": "Something went wrong on the server; the response carries the request id to report."
-          }
-        },
-        "tags": [
-          "Users"
-        ],
-        "summary": "Get dashboard layout",
-        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X GET \"https://spine.example.com/api/users/me/dashboard-layout\" \\\n  -H \"Cookie: better-auth.session_token=<session>\"\n```"
-      },
-      "put": {
-        "operationId": "UsersController_updateDashboardLayout",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or a business rule was broken; `message` says what to change."
-          },
-          "401": {
-            "description": "No session, or it has expired: sign in again."
-          },
-          "403": {
-            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
-          },
-          "404": {
-            "description": "No such record in this business."
-          },
-          "409": {
-            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
-          },
-          "429": {
-            "description": "Too many requests: wait a minute."
-          },
-          "500": {
-            "description": "Something went wrong on the server; the response carries the request id to report."
-          }
-        },
-        "tags": [
-          "Users"
-        ],
-        "summary": "Update dashboard layout",
-        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me/dashboard-layout\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
-      }
-    },
-    "/users/me/dashboard-basis": {
-      "get": {
-        "operationId": "UsersController_getDashboardBasis",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or a business rule was broken; `message` says what to change."
-          },
-          "401": {
-            "description": "No session, or it has expired: sign in again."
-          },
-          "403": {
-            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
-          },
-          "404": {
-            "description": "No such record in this business."
-          },
-          "409": {
-            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
-          },
-          "429": {
-            "description": "Too many requests: wait a minute."
-          },
-          "500": {
-            "description": "Something went wrong on the server; the response carries the request id to report."
-          }
-        },
-        "tags": [
-          "Users"
-        ],
-        "summary": "Get dashboard basis",
-        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X GET \"https://spine.example.com/api/users/me/dashboard-basis\" \\\n  -H \"Cookie: better-auth.session_token=<session>\"\n```"
-      },
-      "put": {
-        "operationId": "UsersController_updateDashboardBasis",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or a business rule was broken; `message` says what to change."
-          },
-          "401": {
-            "description": "No session, or it has expired: sign in again."
-          },
-          "403": {
-            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
-          },
-          "404": {
-            "description": "No such record in this business."
-          },
-          "409": {
-            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
-          },
-          "429": {
-            "description": "Too many requests: wait a minute."
-          },
-          "500": {
-            "description": "Something went wrong on the server; the response carries the request id to report."
-          }
-        },
-        "tags": [
-          "Users"
-        ],
-        "summary": "Update dashboard basis",
-        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me/dashboard-basis\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
-      }
-    },
-    "/users/me/favourite-reports": {
-      "get": {
-        "operationId": "UsersController_getFavouriteReports",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or a business rule was broken; `message` says what to change."
-          },
-          "401": {
-            "description": "No session, or it has expired: sign in again."
-          },
-          "403": {
-            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
-          },
-          "404": {
-            "description": "No such record in this business."
-          },
-          "409": {
-            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
-          },
-          "429": {
-            "description": "Too many requests: wait a minute."
-          },
-          "500": {
-            "description": "Something went wrong on the server; the response carries the request id to report."
-          }
-        },
-        "tags": [
-          "Users"
-        ],
-        "summary": "Get favourite reports",
-        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X GET \"https://spine.example.com/api/users/me/favourite-reports\" \\\n  -H \"Cookie: better-auth.session_token=<session>\"\n```"
-      },
-      "put": {
-        "operationId": "UsersController_updateFavouriteReports",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or a business rule was broken; `message` says what to change."
-          },
-          "401": {
-            "description": "No session, or it has expired: sign in again."
-          },
-          "403": {
-            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
-          },
-          "404": {
-            "description": "No such record in this business."
-          },
-          "409": {
-            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
-          },
-          "429": {
-            "description": "Too many requests: wait a minute."
-          },
-          "500": {
-            "description": "Something went wrong on the server; the response carries the request id to report."
-          }
-        },
-        "tags": [
-          "Users"
-        ],
-        "summary": "Update favourite reports",
-        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me/favourite-reports\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
-      }
-    },
-    "/users/me/meeting-reminder-lead-minutes": {
-      "put": {
-        "operationId": "UsersController_updateMeetingReminderLeadMinutes",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or a business rule was broken; `message` says what to change."
-          },
-          "401": {
-            "description": "No session, or it has expired: sign in again."
-          },
-          "403": {
-            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
-          },
-          "404": {
-            "description": "No such record in this business."
-          },
-          "409": {
-            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
-          },
-          "429": {
-            "description": "Too many requests: wait a minute."
-          },
-          "500": {
-            "description": "Something went wrong on the server; the response carries the request id to report."
-          }
-        },
-        "tags": [
-          "Users"
-        ],
-        "summary": "Update meeting reminder lead minutes",
-        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me/meeting-reminder-lead-minutes\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
-      }
-    },
-    "/users/me/notification-preferences": {
-      "put": {
-        "operationId": "UsersController_updateNotificationPreferences",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          },
-          "400": {
-            "description": "Validation failed or a business rule was broken; `message` says what to change."
-          },
-          "401": {
-            "description": "No session, or it has expired: sign in again."
-          },
-          "403": {
-            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
-          },
-          "404": {
-            "description": "No such record in this business."
-          },
-          "409": {
-            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
-          },
-          "429": {
-            "description": "Too many requests: wait a minute."
-          },
-          "500": {
-            "description": "Something went wrong on the server; the response carries the request id to report."
-          }
-        },
-        "tags": [
-          "Users"
-        ],
-        "summary": "Update notification preferences",
-        "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/users/me/notification-preferences\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
-      }
-    },
     "/contacts": {
       "get": {
         "operationId": "ContactsController_list",
@@ -14091,10 +14505,82 @@
           "Jobs"
         ],
         "summary": "Add photo",
-        "description": "**Who can call it:** Owners, Staff and Field users. Staff need the Team right **Add and delete own job photos** (`job_photos.edit_own`).\n\n```sh\ncurl -X POST \"https://spine.example.com/api/jobs/<id>/photos\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+        "description": "**Who can call it:** Owners, Staff and Field users. Staff need the Team right **Add, edit and delete own job photos** (`job_photos.edit_own`).\n\n```sh\ncurl -X POST \"https://spine.example.com/api/jobs/<id>/photos\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
       }
     },
     "/jobs/{id}/photos/{photoId}": {
+      "put": {
+        "operationId": "JobsController_updatePhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "photoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateJobPhotoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Update photo",
+        "description": "**Who can call it:** Owners, Staff and Field users.\n\n```sh\ncurl -X PUT \"https://spine.example.com/api/jobs/<id>/photos/<photoId>\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      },
       "delete": {
         "operationId": "JobsController_removePhoto",
         "parameters": [
@@ -22863,6 +23349,176 @@
         "description": "**Who can call it:** Any signed-in member of the business.\n\n```sh\ncurl -X GET \"https://spine.example.com/api/org/exports/<id>/download\" \\\n  -H \"Cookie: better-auth.session_token=<session>\"\n```"
       }
     },
+    "/org/deletion": {
+      "get": {
+        "operationId": "OrgDeletionController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "OrgDeletion"
+        ],
+        "summary": "Status",
+        "description": "**Who can call it:** Owners.\n\n```sh\ncurl -X GET \"https://spine.example.com/api/org/deletion\" \\\n  -H \"Cookie: better-auth.session_token=<session>\"\n```"
+      }
+    },
+    "/org/deletion/backup": {
+      "post": {
+        "operationId": "OrgDeletionController_backUp",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "OrgDeletion"
+        ],
+        "summary": "Back up",
+        "description": "**Who can call it:** Owners.\n\n```sh\ncurl -X POST \"https://spine.example.com/api/org/deletion/backup\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\" \\\n  -H \"Content-Type: application/json\" -d '{ … }'\n```"
+      }
+    },
+    "/org/deletion/backup/download": {
+      "get": {
+        "operationId": "OrgDeletionController_download",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "OrgDeletion"
+        ],
+        "summary": "Download",
+        "description": "**Who can call it:** Owners.\n\n```sh\ncurl -X GET \"https://spine.example.com/api/org/deletion/backup/download\" \\\n  -H \"Cookie: better-auth.session_token=<session>\"\n```"
+      }
+    },
+    "/org": {
+      "delete": {
+        "operationId": "OrgDeletionController_remove",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A fresh UUID per action. A retry with the same key gets the first answer instead of doing it twice.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": "Validation failed or a business rule was broken; `message` says what to change."
+          },
+          "401": {
+            "description": "No session, or it has expired: sign in again."
+          },
+          "403": {
+            "description": "The caller's role, Team rights or ownership don't allow it, the module is switched off, or their access was removed."
+          },
+          "404": {
+            "description": "No such record in this business."
+          },
+          "409": {
+            "description": "The same Idempotency-Key is still being handled, or the record conflicts with one that exists."
+          },
+          "429": {
+            "description": "Too many requests: wait a minute."
+          },
+          "500": {
+            "description": "Something went wrong on the server; the response carries the request id to report."
+          }
+        },
+        "tags": [
+          "OrgDeletion"
+        ],
+        "summary": "Remove",
+        "description": "**Who can call it:** Owners.\n\n```sh\ncurl -X DELETE \"https://spine.example.com/api/org\" \\\n  -H \"Cookie: better-auth.session_token=<session>\" \\\n  -H \"Idempotency-Key: $(uuidgen)\"\n```"
+      }
+    },
     "/mobile/today": {
       "get": {
         "operationId": "MobileController_summary",
@@ -23192,11 +23848,30 @@
           "caption": {
             "type": "string",
             "nullable": true
+          },
+          "milestoneId": {
+            "type": "string",
+            "nullable": true,
+            "description": "The milestone the photo shows; one of the job's."
           }
         },
         "required": [
           "fileId"
         ]
+      },
+      "UpdateJobPhotoDto": {
+        "type": "object",
+        "properties": {
+          "caption": {
+            "type": "string",
+            "nullable": true
+          },
+          "milestoneId": {
+            "type": "string",
+            "nullable": true,
+            "description": "The milestone the photo shows; one of the job's. Null makes it a site photo."
+          }
+        }
       },
       "RemoveJobPhotoDto": {
         "type": "object",

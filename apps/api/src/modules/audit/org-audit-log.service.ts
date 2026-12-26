@@ -148,6 +148,7 @@ const RESOLVERS: Record<string, Resolver> = {
     byId(await db.select({ id: teams.id, name: teams.name }).from(teams).where(and(eq(teams.orgId, orgId), inArray(teams.id, ids.filter((id) => UUID.test(id))))), (r) => r.name, (r) => `/team/teams/${r.id}`),
   user: async (db, orgId, ids) => byId(await db.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, ids)), (r) => r.name, () => "/team/users"),
   data_export: async () => new Map(),
+  final_backup: async () => new Map(),
   // US-AI-14: "Bank reconciliation · Bank Account to 2026-10-12", opening the reconcile page.
   bank_reconciliation: async (db, orgId, ids) =>
     byId(

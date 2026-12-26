@@ -12,7 +12,17 @@ import type { INestApplication } from "@nestjs/common";
  */
 export const DEFAULT_TRUST_PROXY = "loopback, linklocal, uniquelocal";
 
+/** `req.ip`, handed on to Better Auth, which reads headers and not the Express request. */
+export const CLIENT_IP_HEADER = "x-spine-client-ip";
+
 export function trustProxy(app: INestApplication, value = process.env.TRUST_PROXY?.trim() || DEFAULT_TRUST_PROXY): void {
   const parsed = value === "false" ? false : value === "true" ? true : /^\d+$/.test(value) ? Number(value) : value;
-  (app.getHttpAdapter().getInstance() as { set(key: string, value: unknown): void }).set("trust proxy", parsed);
+  const http = app.getHttpAdapter().getInstance() as { set(key: string, value: unknown): void; use(handler: (req: { ip?: string; headers: Record<string, unknown> }, res: unknown, next: () => void) => void): void };
+  http.set("trust proxy", parsed);
+  // Written over whatever the visitor sent under this name.
+  http.use((req, _res, next) => {
+    if (req.ip) req.headers[CLIENT_IP_HEADER] = req.ip === "::1" ? "127.0.0.1" : req.ip;
+    else delete req.headers[CLIENT_IP_HEADER];
+    next();
+  });
 }

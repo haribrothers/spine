@@ -34,6 +34,7 @@ export default function ScrollXPage() {
             "Scrolls sideways inside its own box; the page doesn't (US-OPS-15).",
             "Only when its content is wider than the box does it take tabIndex 0, role region and its label, so a keyboard can scroll it (US-OPS-62, axe scrollable-region-focusable).",
             "When everything fits it adds no tab stop.",
+            "While there's more to the right, cells with data-pin-end stay at its right edge with a soft edge beside them, from 768px up (US-OPS-65). See Table › Row actions stay in view.",
           ]}
         />
       </DocSection>

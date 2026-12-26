@@ -1,6 +1,6 @@
 ---
 title: Add site photos to a job
-description: Upload photos of the site to a job, look through them full size, and delete one added by mistake.
+description: Add photos of the site to a job under the right milestone, look through them full size, and correct or delete one.
 sidebar:
   order: 12
 ---
@@ -10,12 +10,13 @@ Site photos keep a record of progress and the condition of the site. Photos adde
 import { Aside, Steps } from "@astrojs/starlight/components";
 import Screenshot from "../../../../components/Screenshot.astro";
 
-<Aside type="note" title="Who can do this">Owners, and Staff whose Team has **Add and delete own job photos**. Field crew can always add photos to the jobs they're assigned to. Anyone who can open the job can see its photos.</Aside>
+<Aside type="note" title="Who can do this">Owners, and Staff whose Team has **Add, edit and delete own job photos**. Field crew can always add photos to the jobs they're assigned to. Anyone who can open the job can see its photos.</Aside>
 
 <Steps>
 1. **Open the job** — Go to **Jobs**, open the job and choose the **Photos** tab. You can also choose **More › Add photos** at the top of the job.
 2. **Add photos** — Press **Add photos** and choose one or more images, or drop them onto the tab. Use JPEG, PNG, HEIC or WebP files, up to 10 MB each.
-3. **Wait for the uploads** — Each photo shows its own progress. If one fails, it says why, and the others still upload.
+3. **Say what they show** — Choose the **Milestone** they belong to, or leave **Site photos (no milestone)**. Add a caption to any of them, and press ✕ to leave one out. Then press **Add photos**.
+4. **Wait for the uploads** — Each photo shows its own progress. If one fails, it says why, and the others still upload.
 </Steps>
 
 <Screenshot id="jobs-photos" alt="A job's Photos tab with photos grouped under Site photos and under the milestones they were added with" />
@@ -24,7 +25,7 @@ A file over 10 MB is refused with "This file is over 10 MB. Upload a smaller cop
 
 ## How photos are grouped
 
-Photos you add here go under **Site photos**. Photos attached when a milestone was completed go under that milestone's name, with when it was completed (for example "Site preparation · completed 7 Aug"). With no photos at all, the tab says "No photos yet. Photos taken when a milestone is completed show here too."
+Photos go under the milestone you chose, or under **Site photos**. Photos attached when a milestone was completed go under it too. A completed milestone shows when it was completed (for example "Site preparation · completed 7 Aug"). With no photos at all, the tab says "No photos yet. Photos taken when a milestone is completed show here too."
 
 ## Look through photos
 
@@ -39,6 +40,15 @@ Photos you add here go under **Site photos**. Photos attached when a milestone w
 
 Crew take photos in the field app's camera and tag them to a job, and optionally a milestone. Without signal, the photos are saved on the phone and sent when it's back online. Photos are kept in the app, not in the phone's camera roll, and location data is removed from them.
 
+## Change a photo's caption or milestone
+
+<Steps>
+1. **Open Edit details** — On the **Photos** tab, open the photo's **⋯** menu and choose **Edit details**. In the full-size view, it's next to **Download**.
+2. **Correct it** — Change the **Milestone** or the **Caption**, and press **Save changes**. The photo moves to its milestone, and the job's **Activity** says who edited it.
+</Steps>
+
+You can edit the photos you can delete (see below). Once a photo's milestone is invoiced, or its job is **Completed** or **Cancelled**, only an Owner can edit it, and only an Owner can move a photo to an invoiced milestone.
+
 ## Delete a photo added by mistake
 
 <Steps>
@@ -50,7 +60,7 @@ Crew take photos in the field app's camera and tag them to a job, and optionally
 Who can delete a photo:
 
 - **Your own photo**, while the job is **Active** or **On hold** and the photo's milestone isn't invoiced. A milestone's photos stay deletable after it's completed, since they're added at that moment.
-- **Someone else's photo**: Owners, and Staff whose Team has **Delete others' job photos**. Field crew can delete only their own.
+- **Someone else's photo**: Owners, and Staff whose Team has **Edit and delete others' job photos**. Field crew can delete only their own.
 - **A locked photo** — on a **Completed** or **Cancelled** job, or with a milestone that's been invoiced — only an Owner can delete, and they must give a **Reason**. The job's activity keeps it. The Photos tab says when a milestone's photos are locked.
 
 If you can't delete a photo, **Delete photo** isn't in its menu.

@@ -9,6 +9,7 @@ const PORT = vi.hoisted(() => {
   return port;
 });
 
+import { auth } from "../../auth/auth";
 import { createDb, type Database } from "../../db/client";
 import { agentConnections, auditLog, member, oauthClient, session as sessionTable, verification } from "../../db/schema";
 import { createTestApp, signUp, type TestApp } from "../../test-utils/test-app";
@@ -154,7 +155,7 @@ describe("US-MCP-03 · connect an AI agent to Spine (requires local Postgres)", 
   });
 
   it("refuses a token Spine didn't issue for /mcp — a session JWT isn't an MCP token", async () => {
-    const minted = ((await (await fetch(`${base}/api/auth/token`, { headers: { cookie: owner.cookie } })).json()) as { token: string }).token;
+    const minted = (await auth.api.getToken({ headers: new Headers({ cookie: owner.cookie }) })).token;
     expect((await rpc(minted, listTools)).status).toBe(401);
     expect((await rpc("not-a-token", listTools)).status).toBe(401);
   });

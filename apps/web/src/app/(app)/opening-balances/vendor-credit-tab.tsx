@@ -115,7 +115,7 @@ export function VendorCreditTab({ currency, locked, onChanged }: { currency: str
               <th className="px-4 py-3 font-medium">{t("openingBalances.vendorCredit.colNumber")}</th>
               <th className="px-4 py-3 text-right font-medium">{t("openingBalances.common.colCredit")}</th>
               <th className="px-4 py-3 text-right font-medium">{t("openingBalances.common.stillToUse")}</th>
-              <th className="px-4 py-3 text-right font-medium">{t("openingBalances.common.actions")}</th>
+              <th data-pin-end="" className="px-4 py-3 text-right font-medium">{t("openingBalances.common.actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -135,7 +135,7 @@ export function VendorCreditTab({ currency, locked, onChanged }: { currency: str
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums">{money(r.amount)}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{money(r.available)}</td>
-                <td className="px-4 py-3 text-right">
+                <td data-pin-end="" className="px-4 py-3 text-right">
                   {!locked && r.available === r.amount && (
                     <Button variant="ghost" size="sm" aria-label={t("openingBalances.vendorCredit.removeAria", { name: r.number ?? r.contactName })} onClick={async () => {
                       if (await confirm({ title: t("openingBalances.vendorCredit.removeTitle", { name: r.number ?? r.contactName }), description: t("openingBalances.common.removeBody"), confirmLabel: t("openingBalances.common.remove"), danger: true })) void remove(r.id);

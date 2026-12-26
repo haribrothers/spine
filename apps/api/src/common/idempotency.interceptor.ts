@@ -6,6 +6,7 @@ import {
   Inject,
   Injectable,
   NestInterceptor,
+  SetMetadata,
 } from "@nestjs/common";
 import { and, eq } from "drizzle-orm";
 import { Observable, of } from "rxjs";
@@ -15,6 +16,16 @@ import type { Database } from "../db/client";
 import { idempotencyKeys } from "../db/schema";
 
 const PENDING = "pending";
+/** Finished, with an answer that isn't kept. */
+const SHOWN_ONCE = "shown_once";
+const SHOWN_ONCE_KEY = "answerShownOnce";
+
+/**
+ * US-AUTH-20 — for a route whose answer is a secret (a two-factor key,
+ * recovery codes): it still runs only once per key, but its answer is never
+ * written to the database, so a repeat is told it's been done instead.
+ */
+export const AnswerShownOnce = () => SetMetadata(SHOWN_ONCE_KEY, true);
 
 /**
  * Every mutating route takes an `Idempotency-Key` (D-009, US-OPS-08), so a
@@ -62,6 +73,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
       if (existing.responseStatus === PENDING) {
         throw new ConflictException("This request is already being processed. Wait a moment, then refresh.");
       }
+      if (existing.responseStatus === SHOWN_ONCE) throw new ConflictException("This was already done, and its answer is only shown once. Start again to get a new one.");
       return of(existing.responseBody);
     }
 
@@ -72,10 +84,11 @@ export class IdempotencyInterceptor implements NestInterceptor {
       throw new ConflictException("This request is already being processed. Wait a moment, then refresh.");
     }
 
+    const shownOnce = Reflect.getMetadata(SHOWN_ONCE_KEY, context.getHandler()) === true;
     return next.handle().pipe(
       tap({
         next: async (responseBody) => {
-          await this.db.update(idempotencyKeys).set({ responseStatus: "200", responseBody: responseBody ?? null }).where(scope);
+          await this.db.update(idempotencyKeys).set(shownOnce ? { responseStatus: SHOWN_ONCE } : { responseStatus: "200", responseBody: responseBody ?? null }).where(scope);
         },
         error: async () => {
           await this.db.delete(idempotencyKeys).where(scope);

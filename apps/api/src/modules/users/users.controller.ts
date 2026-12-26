@@ -13,6 +13,7 @@ import { Session, type UserSession } from "@thallesp/nestjs-better-auth";
 import { fromNodeHeaders } from "better-auth/node";
 import type { Request } from "express";
 import type { z } from "zod";
+import { requestFrom, whoIs } from "../../auth/two-factor/who";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe";
 import { UsersService } from "./users.service";
 
@@ -55,7 +56,8 @@ export class UsersController {
     @Body(new ZodValidationPipe(changePasswordSchema)) body: z.infer<typeof changePasswordSchema>,
   ) {
     const signOutOthers = (body.signOutOthers ?? true) ? { userId: session.user.id, currentSessionId: sessionIdOf(session) } : null;
-    await this.usersService.changePassword(fromNodeHeaders(request.headers), body.currentPassword, body.newPassword, signOutOthers);
+    const { twoFactorEnabled } = await this.usersService.getMe(session.user.id);
+    await this.usersService.changePassword(fromNodeHeaders(request.headers), body, { ...whoIs(session, request), twoFactorEnabled }, signOutOthers);
     return { changed: true };
   }
 
@@ -67,8 +69,7 @@ export class UsersController {
     @Req() request: Request,
     @Body(new ZodValidationPipe(changeEmailSchema)) body: z.infer<typeof changeEmailSchema>,
   ) {
-    const from = { userAgent: request.headers["user-agent"] ?? null, ip: request.ip ?? null };
-    return this.usersService.changeEmail(session.user.id, orgOf(session), body, from);
+    return this.usersService.changeEmail(session.user.id, orgOf(session), body, requestFrom(request));
   }
 
   /** US-AUTH-17 — where this account is signed in. */

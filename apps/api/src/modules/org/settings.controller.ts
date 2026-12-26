@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Param, Put, UseInterceptors } from "@nestjs/common";
 import { brandingSchema, businessProfileSchema, documentLayoutSchema, emailTemplatesSchema, invoiceRemindersSchema, taxProfileSchema } from "@spine/shared";
 import { OrgRoles, Session, type UserSession } from "@thallesp/nestjs-better-auth";
+import { SIGN_IN_SECURITY_KEY } from "../../auth/two-factor/requirement";
 import { IdempotencyInterceptor } from "../../common/idempotency.interceptor";
 import { SettingsService } from "./settings.service";
 import { IndustryTemplateService } from "./industry-template.service";
@@ -10,10 +11,11 @@ import { SECRET_SETTING } from "../data-export/data-export.tables";
  * Keys these generic routes never read or write: secrets (D-094), and the AI
  * assistant's settings, which only an Owner reaches, through `/org/ai`
  * (US-AI-01, US-AI-02), Connected agents' through `/org/agents` (US-MCP-02),
- * and the update check's result, which only an Owner reads, through
- * `/org/update-status` (US-OPS-06).
+ * the update check's result, which only an Owner reads, through
+ * `/org/update-status` (US-OPS-06), and who has to have two-factor on, through
+ * `/org/sign-in-security` (US-AUTH-22).
  */
-const isPrivateSetting = (key: string) => SECRET_SETTING.test(key) || key === "ai" || key === "agents" || key === "update_check";
+const isPrivateSetting = (key: string) => SECRET_SETTING.test(key) || key === "ai" || key === "agents" || key === "update_check" || key === SIGN_IN_SECURITY_KEY;
 
 /**
  * Org-scoped settings read/write, backing every onboarding-wizard step that

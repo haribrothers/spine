@@ -4,13 +4,18 @@ import { ThrottlerGuard, type ThrottlerRequest } from "@nestjs/throttler";
 
 const SESSION_COOKIE = /(?:^|;\s*)(?:__Secure-)?better-auth\.session_token=([^;]+)/;
 
-/** The caller's session token from the cookie or a Bearer header (the phone app), if any. */
+/**
+ * The caller's session token from the cookie (web) or a Bearer header (the
+ * phone app), if any. Neither client sends both; for a request that does,
+ * there's none, and it counts per address: one of the two could be made up
+ * each time, to start a new count.
+ */
 function sessionToken(req: { headers?: Record<string, string | string[] | undefined> }): string | null {
-  const cookie = req.headers?.cookie;
+  const { cookie, authorization } = req.headers ?? {};
   const fromCookie = typeof cookie === "string" ? SESSION_COOKIE.exec(cookie)?.[1] : undefined;
-  if (fromCookie) return decodeURIComponent(fromCookie);
-  const auth = req.headers?.authorization;
-  return typeof auth === "string" && auth.startsWith("Bearer ") ? auth.slice(7) : null;
+  const fromHeader = typeof authorization === "string" && /^bearer /i.test(authorization) ? authorization.slice(7).trim() : undefined;
+  if (fromCookie && fromHeader) return null;
+  return fromCookie ?? fromHeader ?? null;
 }
 
 /**

@@ -109,7 +109,8 @@ describe("D-250 · a file is linked to a record only by its uploader, while noth
     // Marcus (Field) can't open bills, so he mustn't read their files through his own avatar.
     expect(await refusal(await callAs(fieldUser)("PUT", "/users/me", { image: image(attached) }))).toMatchObject({ status: 400 });
     const direct = await fetch(`${testApp.baseUrl}/api/auth/update-user`, { method: "POST", headers: { "Content-Type": "application/json", cookie: fieldUser.cookie, Origin: testApp.baseUrl }, body: JSON.stringify({ image: image(attached) }) });
-    expect(direct.status).toBe(400);
+    // US-AUTH-21: Better Auth's own route for it is closed.
+    expect(direct.status).toBe(404);
     expect((await callAs(fieldUser)("GET", `/files/${attached}`)).status).toBe(404);
     // Their own new photo is fine, and saving it again changes nothing.
     const own = await upload(fieldUser);

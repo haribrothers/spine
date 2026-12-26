@@ -27,16 +27,19 @@ AlertDialogOverlay.displayName = "AlertDialogOverlay";
  * button (`AlertDialogAction`) is primary by default; pass
  * `variant="danger"` for delete, void, deactivate and remove (D-058).
  */
-export const AlertDialogContent = forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
->(({ className, ...props }, ref) => (
+export interface AlertDialogContentProps extends React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content> {
+  /** US-OPS-63: `"wide"` (512px) when it offers three choices, so their labels fit on one row. */
+  size?: "default" | "wide";
+}
+
+export const AlertDialogContent = forwardRef<React.ElementRef<typeof AlertDialogPrimitive.Content>, AlertDialogContentProps>(({ className, size = "default", ...props }, ref) => (
   <AlertDialogPrimitive.Portal>
     <AlertDialogOverlay />
     <AlertDialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 z-[var(--z-modal)] w-[calc(100%-32px)] max-w-md md:w-full -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-surface p-5 shadow-overlay focus:outline-none",
+        "fixed left-1/2 top-1/2 z-[var(--z-modal)] w-[calc(100%-32px)] md:w-full -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-surface p-5 shadow-overlay focus:outline-none",
+        size === "wide" ? "max-w-lg" : "max-w-md",
         className,
       )}
       {...props}
@@ -65,9 +68,12 @@ export const AlertDialogDescription = forwardRef<
 ));
 AlertDialogDescription.displayName = "AlertDialogDescription";
 
-/** US-OPS-60: a confirmation stays a small alert in the middle of a phone, its buttons full width, the action on top. */
+/**
+ * US-OPS-60: a confirmation stays a small alert in the middle of a phone, its buttons full width, the action on top.
+ * US-OPS-63: a label is never split over two lines from 768px up; buttons that don't fit go on a second row.
+ */
 export function AlertDialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("mt-5 flex items-center justify-end gap-2 max-md:flex-col-reverse max-md:items-stretch max-md:[&>*]:w-full", className)} {...props} />;
+  return <div className={cn("mt-5 flex items-center justify-end gap-2 md:flex-wrap max-md:flex-col-reverse max-md:items-stretch max-md:[&>*]:w-full", className)} {...props} />;
 }
 
 export const AlertDialogCancel = forwardRef<
@@ -77,7 +83,7 @@ export const AlertDialogCancel = forwardRef<
   <AlertDialogPrimitive.Cancel
     ref={ref}
     className={cn(
-      "inline-flex h-10 items-center justify-center rounded-md border border-border-strong bg-transparent px-4 text-[13px] font-semibold text-on-surface transition-colors hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
+      "inline-flex h-10 items-center justify-center whitespace-nowrap rounded-md border border-border-strong bg-transparent px-4 text-[13px] font-semibold text-on-surface transition-colors hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
       className,
     )}
     {...props}
@@ -99,7 +105,7 @@ export const AlertDialogAction = forwardRef<React.ElementRef<typeof AlertDialogP
       ref={ref}
       data-variant={variant}
       className={cn(
-        "inline-flex h-10 items-center justify-center rounded-md px-4 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex h-10 items-center justify-center whitespace-nowrap rounded-md px-4 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:pointer-events-none disabled:opacity-50",
         variant === "danger" ? "bg-overdue text-on-danger hover:opacity-90" : "bg-primary text-on-primary hover:bg-primary-hover",
         className,
       )}

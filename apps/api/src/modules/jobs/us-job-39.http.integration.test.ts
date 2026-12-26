@@ -14,7 +14,7 @@ type Activity = { type: string; actorName: string | null; detail: string | null 
 
 /**
  * US-JOB-39 (D-277) — the person who added a photo can delete it while it's
- * open; Owners and Staff granted "Delete others' job photos" can delete
+ * open; Owners and Staff granted "Edit and delete others' job photos" can delete
  * other people's; a locked photo (job Completed or Cancelled, milestone
  * invoiced) is Owner-only with a reason. The row is marked removed, the
  * change audited, and the stored file deleted. Requires local Postgres.

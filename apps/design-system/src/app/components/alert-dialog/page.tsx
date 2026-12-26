@@ -52,6 +52,7 @@ export default function AlertDialogPage() {
         <FeatureList
           items={["Under 768px it stays a small alert in the middle, its buttons full width (US-OPS-60).", 
             "Under 768px it fills the screen width with a 16px gutter each side (US-OPS-15).",
+            "A button's label is never split over two lines from 768px up. With three choices, pass size=\"wide\" to AlertDialogContent so they fit on one row (US-OPS-63).",
             "Focus is trapped and automatically managed.",
             "Can be controlled or uncontrolled.",
             "Requires an explicit AlertDialogAction or AlertDialogCancel choice — the overlay does not close on outside click, unlike Dialog.",
@@ -97,6 +98,7 @@ export default () => (
           rows={[
             { prop: "open", type: "boolean" },
             { prop: "onOpenChange", type: "(open: boolean) => void" },
+            { prop: "AlertDialogContent size", type: '"default" | "wide"', defaultValue: '"default"' },
             { prop: "AlertDialogAction variant", type: '"primary" | "danger"', defaultValue: '"primary"' },
           ]}
         />

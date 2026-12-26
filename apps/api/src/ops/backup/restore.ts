@@ -78,6 +78,59 @@ async function sha256File(path: string): Promise<string> {
 }
 
 /**
+ * Opens a backup into `work` and checks it: the passphrase, the version, and
+ * every file in it against its checksum. Changes nothing outside `work`.
+ */
+async function openBackup(archive: string, passphrase: string | undefined, work: string, log: (line: string) => void): Promise<{ manifest: BackupManifest; content: string }> {
+  let tarball = archive;
+  if (await isEncrypted(archive)) {
+    if (!passphrase) throw new RestoreRefusedError("This backup is encrypted. Run the restore again with its passphrase (--passphrase, or BACKUP_PASSPHRASE).");
+    log("Decrypting the backup…");
+    tarball = join(work, "archive.tar.gz");
+    await decryptFile(archive, tarball, passphrase);
+  }
+  const content = join(work, "content");
+  await mkdir(content);
+  await run("tar", ["-xzf", tarball, "-C", content]).catch(() => {
+    throw new RestoreRefusedError("This file isn't a Spine backup, or it's damaged.");
+  });
+  const manifest = JSON.parse(await readFile(join(content, "manifest.json"), "utf8").catch(() => "null")) as BackupManifest | null;
+  if (!manifest?.database) throw new RestoreRefusedError("This file isn't a Spine backup: it has no manifest.");
+  if (manifest.format > BACKUP_FORMAT) throw new RestoreRefusedError(`This backup was made by a newer Spine (${manifest.spineVersion}). Upgrade this install to ${manifest.spineVersion} or later first (./upgrade.sh), then restore.`);
+  const current = spineVersion();
+  if (compareVersions(manifest.spineVersion, current) > 0) {
+    throw new RestoreRefusedError(`This backup is from Spine ${manifest.spineVersion}, which is newer than this install (Spine ${current}). Upgrade this install to ${manifest.spineVersion} or later first (./upgrade.sh), then restore.`);
+  }
+
+  log("Checking every file in the backup…");
+  if ((await sha256File(join(content, manifest.database.file))) !== manifest.database.sha256) throw new RestoreRefusedError("The backup is damaged: the database dump doesn't match its checksum. Nothing was changed.");
+  for (const entry of manifest.files.entries) {
+    const sum = await sha256File(join(content, "files", entry.id)).catch(() => null);
+    if (sum !== entry.sha256) throw new RestoreRefusedError(`The backup is damaged: ${entry.key} is missing or doesn't match its checksum. Nothing was changed.`);
+  }
+  return { manifest, content };
+}
+
+/** US-SET-35 — whether a finished backup would restore: opens it and checks everything a restore checks. Throws what's wrong. */
+export async function checkBackup(archive: string, passphrase?: string): Promise<BackupManifest> {
+  const work = await mkdtemp(join(tmpdir(), "spine-restore-"));
+  try {
+    return (await openBackup(archive, passphrase, work, () => {})).manifest;
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+}
+
+/** Turns two-factor off for everyone; how many had it on. A backup from before it existed has no such table. */
+async function withoutTwoFactor(sql: postgres.Sql): Promise<number> {
+  const [table] = await sql<{ there: boolean }[]>`select to_regclass('public.two_factor') is not null as there`;
+  if (!table?.there) return 0;
+  await sql`delete from two_factor`;
+  await sql`delete from verification where identifier like 'two-factor-setup-%'`;
+  return (await sql`update "user" set two_factor_enabled = false where two_factor_enabled returning id`).length;
+}
+
+/**
  * US-OPS-04 — puts a backup (US-OPS-03) back: checks everything first (the
  * passphrase, the version, every checksum, that this install is empty and
  * shares the backup's AUTH_SECRET), and only then replaces the database with
@@ -88,38 +141,13 @@ export async function restoreBackup(options: RestoreOptions): Promise<RestoreRes
   const log = options.log ?? (() => {});
   const work = await mkdtemp(join(tmpdir(), "spine-restore-"));
   try {
-    let tarball = options.archive;
-    if (await isEncrypted(options.archive)) {
-      if (!options.passphrase) throw new RestoreRefusedError("This backup is encrypted. Run the restore again with its passphrase (--passphrase, or BACKUP_PASSPHRASE).");
-      log("Decrypting the backup…");
-      tarball = join(work, "archive.tar.gz");
-      await decryptFile(options.archive, tarball, options.passphrase);
-    }
-    const content = join(work, "content");
-    await mkdir(content);
-    await run("tar", ["-xzf", tarball, "-C", content]).catch(() => {
-      throw new RestoreRefusedError("This file isn't a Spine backup, or it's damaged.");
-    });
-    const manifest = JSON.parse(await readFile(join(content, "manifest.json"), "utf8").catch(() => "null")) as BackupManifest | null;
-    if (!manifest?.database) throw new RestoreRefusedError("This file isn't a Spine backup: it has no manifest.");
-    if (manifest.format > BACKUP_FORMAT) throw new RestoreRefusedError(`This backup was made by a newer Spine (${manifest.spineVersion}). Upgrade this install to ${manifest.spineVersion} or later first (./upgrade.sh), then restore.`);
-    const current = spineVersion();
-    if (compareVersions(manifest.spineVersion, current) > 0) {
-      throw new RestoreRefusedError(`This backup is from Spine ${manifest.spineVersion}, which is newer than this install (Spine ${current}). Upgrade this install to ${manifest.spineVersion} or later first (./upgrade.sh), then restore.`);
-    }
-
-    log("Checking every file in the backup…");
-    if ((await sha256File(join(content, manifest.database.file))) !== manifest.database.sha256) throw new RestoreRefusedError("The backup is damaged: the database dump doesn't match its checksum. Nothing was changed.");
-    for (const entry of manifest.files.entries) {
-      const sum = await sha256File(join(content, "files", entry.id)).catch(() => null);
-      if (sum !== entry.sha256) throw new RestoreRefusedError(`The backup is damaged: ${entry.key} is missing or doesn't match its checksum. Nothing was changed.`);
-    }
+    const { manifest, content } = await openBackup(options.archive, options.passphrase, work, log);
 
     const here = authSecretFingerprint();
     const secretChanged = Boolean(manifest.authSecretFingerprint && here && manifest.authSecretFingerprint !== here);
     if (secretChanged && !options.newSecret) {
       throw new RestoreRefusedError(
-        "This install's AUTH_SECRET isn't the one the backup was made with, so stored keys (such as the AI provider's) would stop working. Put the old install's AUTH_SECRET in .env and run the restore again — or pass --new-secret to restore anyway (everyone then signs in again, and stored keys are entered again).",
+        "This install's AUTH_SECRET isn't the one the backup was made with, so stored keys (such as the AI provider's) would stop working. Put the old install's AUTH_SECRET in .env and run the restore again — or pass --new-secret to restore anyway (everyone then signs in again, two-factor sign-in is off until each person turns it on again, and stored keys are entered again).",
       );
     }
 
@@ -136,7 +164,8 @@ export async function restoreBackup(options: RestoreOptions): Promise<RestoreRes
     }
     // The dump goes in on stdin, so pg_restore can run anywhere that reaches the database.
     await run(options.pgRestore ?? "pg_restore", ["--no-owner", "--no-privileges", "--exit-on-error", "--dbname", options.databaseUrl], join(content, manifest.database.file));
-    if (secretChanged) {
+    // Without both fingerprints there's no telling, so --new-secret is taken at its word.
+    if (secretChanged || (options.newSecret && !(manifest.authSecretFingerprint && here))) {
       // Better Auth's signing keys are encrypted with AUTH_SECRET, so the old
       // install's can't be read here, and every session check would fail.
       // Better Auth makes new ones on first use; everyone signs in again.
@@ -144,6 +173,9 @@ export async function restoreBackup(options: RestoreOptions): Promise<RestoreRes
       const keys = postgres(options.databaseUrl, { max: 1, onnotice: () => {} });
       try {
         await keys`delete from jwks`;
+        // US-AUTH-22: authenticator keys and recovery codes are encrypted with it too, so nobody could pass the code step.
+        const off = await withoutTwoFactor(keys);
+        if (off) log(`Two-factor sign-in is off for ${off} ${off === 1 ? "person" : "people"}: their keys can't be read with this AUTH_SECRET. They can turn it on again after signing in.`);
       } finally {
         await keys.end();
       }

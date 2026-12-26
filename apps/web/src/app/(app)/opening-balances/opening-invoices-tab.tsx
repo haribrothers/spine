@@ -120,7 +120,7 @@ export function OpeningInvoicesTab({ currency, locked, onChanged }: { currency: 
               <th className="px-4 py-3 text-right font-medium">{t("openingBalances.common.amountDue")}</th>
               <th className="px-4 py-3 text-right font-medium">{t("openingBalances.common.retentionHeld")}</th>
               <th className="px-4 py-3 font-medium">{t("openingBalances.common.job")}</th>
-              <th className="px-4 py-3 text-right font-medium">{t("openingBalances.common.actions")}</th>
+              <th data-pin-end="" className="px-4 py-3 text-right font-medium">{t("openingBalances.common.actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -140,7 +140,7 @@ export function OpeningInvoicesTab({ currency, locked, onChanged }: { currency: 
                 <td className="px-4 py-3 text-right tabular-nums">{money(r.amountDue)}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{BigInt(r.retentionHeld) > 0n ? money(r.retentionHeld) : "—"}</td>
                 <td className="px-4 py-3 text-on-surface">{r.job ? `${r.job.number ? `${r.job.number} · ` : ""}${r.job.name}` : "—"}</td>
-                <td className="px-4 py-3 text-right">
+                <td data-pin-end="" className="px-4 py-3 text-right">
                   {!locked && !r.hasActivity ? (
                     <span className="flex justify-end gap-1">
                       <Button variant="ghost" size="sm" aria-label={t("openingBalances.invoices.editAria", { number: r.number })} onClick={() => setEditing(r)}>

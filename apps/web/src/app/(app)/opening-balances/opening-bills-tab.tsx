@@ -110,7 +110,7 @@ export function OpeningBillsTab({ currency, locked, onChanged }: { currency: str
               <th className="px-4 py-3 font-medium">{t("openingBalances.bills.billDate")}</th>
               <th className="px-4 py-3 font-medium">{t("openingBalances.common.dueDate")}</th>
               <th className="px-4 py-3 text-right font-medium">{t("openingBalances.common.amountDue")}</th>
-              <th className="px-4 py-3 text-right font-medium">{t("openingBalances.common.actions")}</th>
+              <th data-pin-end="" className="px-4 py-3 text-right font-medium">{t("openingBalances.common.actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -128,7 +128,7 @@ export function OpeningBillsTab({ currency, locked, onChanged }: { currency: str
                 <td className="px-4 py-3 text-on-surface">{day(r.billDate)}</td>
                 <td className="px-4 py-3 text-on-surface">{r.dueDate ? day(r.dueDate) : "—"}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{money(r.amountDue)}</td>
-                <td className="px-4 py-3 text-right">
+                <td data-pin-end="" className="px-4 py-3 text-right">
                   {!locked && !r.hasActivity ? (
                     <span className="flex justify-end gap-1">
                       <Button variant="ghost" size="sm" aria-label={t("openingBalances.bills.editAria", { number: r.billNumber })} onClick={() => setEditing(r)}>

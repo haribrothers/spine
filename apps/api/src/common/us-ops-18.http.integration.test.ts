@@ -55,11 +55,7 @@ describe("US-OPS-18 · public routes resist enumeration and rate limits hold (re
       bodies.add(await res.text());
     }
     expect(bodies.size).toBe(1);
-    const invite = (await (await fetch(`${testApp.baseUrl}/api/auth/organization/invite-member`, {
-      method: "POST",
-      headers: { cookie, "Content-Type": "application/json", Origin: process.env.APP_URL ?? "http://localhost:3000" },
-      body: JSON.stringify({ email: `invitee-${randomUUID()}@example.com`, role: "staff" }),
-    })).json()) as { id?: string };
+    const invite = (await (await api("POST", "/org/invitations", { email: `invitee-${randomUUID()}@example.com`, role: "staff" })).json()) as { id?: string };
     // Better Auth's generateId: 32 characters of [A-Za-z0-9].
     expect(invite.id).toMatch(/^[A-Za-z0-9]{32}$/);
   });
@@ -71,6 +67,19 @@ describe("US-OPS-18 · public routes resist enumeration and rate limits hold (re
       expect((await get(path, ip)).status).toBe(429);
       expect((await get(path, visitor())).status).toBe(404);
     }
+  });
+
+  it("sign-ins and their limits go by the visitor's address behind two proxies, and never by one the visitor claims", async () => {
+    const ip = visitor();
+    const email = `us-ops-18-ip-${randomUUID()}@example.com`;
+    const res = await fetch(`${testApp.baseUrl}/api/auth/sign-up/email`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Forwarded-For": `198.51.100.7, ${ip}, 10.0.1.4`, "X-Spine-Client-IP": "198.51.100.8" },
+      body: JSON.stringify({ email, password: "testpassword123", name: "Behind two proxies" }),
+    });
+    const mine = res.headers.getSetCookie().map((line) => line.split(";")[0]).join("; ");
+    const sessions = (await (await fetch(`${testApp.baseUrl}/users/me/sessions`, { headers: { cookie: mine } })).json()) as { ipAddress: string }[];
+    expect(sessions.map((s) => s.ipAddress)).toEqual([ip]);
   });
 
   it("every API response says not to sniff, frame or send a referrer, and doesn't name the framework", async () => {

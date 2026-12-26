@@ -5,11 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Plug, ShieldCheck } from "lucide-react";
 import { Alert, AlertDescription, Button, FormField, Input, PasswordInput } from "@spine/ui";
-import { authClient } from "../../lib/auth-client";
 import { AuthFrame, AuthHeading } from "../../components/auth-frame";
 import { useSignupStatus } from "../../lib/signup-status";
 import { safeNextPath } from "../../lib/safe-next";
-import { TOO_MANY_ATTEMPTS_MESSAGE, WRONG_CREDENTIALS_MESSAGE } from "../../lib/auth-messages";
+import { passwordStep } from "../../lib/password-step";
+import { CodeStep } from "../../components/two-factor/code-step";
 import { agentSignInNote, type AgentIdentity } from "@spine/shared";
 import { apiClient } from "../../lib/api-client";
 import { AgentScene } from "../oauth/agent-scene";
@@ -41,6 +41,8 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // US-AUTH-21: the password was right and two-factor is on.
+  const [codeNeeded, setCodeNeeded] = useState(false);
   // US-MCP-03: an agent's sign-in sent them here with a signed query; say which agent is asking.
   const [agent, setAgent] = useState<AgentIdentity | null>(null);
   const agentQuery = searchParams.has("sig") && searchParams.has("client_id") ? searchParams.toString() : null;
@@ -57,25 +59,36 @@ function LoginForm() {
     setError(null);
     setLoading(true);
 
-    const { data, error: signInError } = await authClient.signIn.email({
-      email,
-      password,
-    });
+    const step = await passwordStep(email, password);
 
     setLoading(false);
 
-    if (signInError) {
-      setError(signInError.status === 429 ? TOO_MANY_ATTEMPTS_MESSAGE : signInError.status === 401 || signInError.status === 400 ? WRONG_CREDENTIALS_MESSAGE : (signInError.message ?? WRONG_CREDENTIALS_MESSAGE));
-      return;
-    }
+    if (step.status === "refused") setError(step.message);
+    else if (step.status === "code") {
+      setPassword("");
+      setCodeNeeded(true);
+    } else goOn(step.url);
+  }
 
+  function goOn(agentSignInUrl?: string) {
     // US-MCP-03: signing in for an agent continues its sign-in (to the consent page, or back to the agent).
-    const redirect = data as { redirect?: boolean; url?: string } | null;
-    if (redirect?.redirect && redirect.url) {
-      window.location.assign(redirect.url);
-      return;
-    }
-    router.push(safeNextPath(next) ?? "/dashboard");
+    if (agentSignInUrl) window.location.assign(agentSignInUrl);
+    else router.push(safeNextPath(next) ?? "/dashboard");
+  }
+
+  /** "Log in as someone else" clears the email too; a code step that ended keeps it. */
+  function startOver(why?: string) {
+    setCodeNeeded(false);
+    setError(why ?? null);
+    if (!why) setEmail("");
+  }
+
+  if (codeNeeded) {
+    return (
+      <AuthFrame scene="login" panel={agent ? <AgentScene agent={agent} /> : undefined}>
+        <CodeStep heading={(title, body) => <AuthHeading title={title}>{body}</AuthHeading>} onSignedIn={goOn} onStartOver={startOver} startOverLabel={t("auth.codeStep.someoneElse")} />
+      </AuthFrame>
+    );
   }
 
   return (

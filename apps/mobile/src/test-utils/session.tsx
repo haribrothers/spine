@@ -21,9 +21,11 @@ export function renderWithSession(ui: React.ReactElement, overrides: Partial<Ses
     updateRequired: false,
     lastSession: MARCUS,
     signIn: jest.fn(async () => ({ ok: true as const })),
+    enterCode: jest.fn(async () => ({ ok: true as const })),
     signOut: jest.fn(async () => {}),
     request: jest.fn(async () => MARCUS.member) as unknown as SessionContextValue["request"],
     choosePassword: jest.fn(async () => {}),
+    twoFactorSetUp: jest.fn(async () => {}),
     ...overrides,
   };
   const utils = render(

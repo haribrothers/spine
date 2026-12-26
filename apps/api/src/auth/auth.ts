@@ -37,7 +37,10 @@ import { seedLeadStages } from "../db/seed/lead-stages";
 import { accessControl, fieldRole, ownerRole, staffRole } from "./access-control";
 import { hashPassword, verifyPassword } from "./password";
 import { spineLogger } from "../common/logging/spine-logger";
+import { CLIENT_IP_HEADER } from "../common/trust-proxy";
 import { sameLocalOrigin } from "./local-origins";
+import { OPEN_AUTH_ROUTES } from "./open-routes";
+import { twoFactorPlugins } from "./two-factor/plugin";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
@@ -48,6 +51,12 @@ const db = createDb(databaseUrl);
 const authLogger = new Logger("Auth");
 /** US-MCP-03 — agents registering themselves (DCR): 20 an hour per IP. */
 const registerIpLimiter = new SlidingWindowLimiter({ max: 20, windowMs: 60 * 60_000 });
+
+/** The business someone last joined, for what's recorded and emailed before they have a session. */
+async function newestOrg(userId: string): Promise<string | null> {
+  const [membership] = await db.select({ orgId: member.organizationId }).from(member).where(eq(member.userId, userId)).orderBy(desc(member.createdAt)).limit(1);
+  return membership?.orgId ?? null;
+}
 
 /**
  * Cookie sessions for web, a Bearer-sent session token for mobile — see
@@ -93,13 +102,8 @@ export const auth = betterAuth({
     // US-AUTH-09/10 — reset by emailed link. One use, one hour, and a
     // successful reset signs the account out everywhere else.
     sendResetPassword: async ({ user, token }) => {
-      const [membership] = await db
-        .select({ orgId: member.organizationId })
-        .from(member)
-        .where(eq(member.userId, user.id))
-        .orderBy(desc(member.createdAt))
-        .limit(1);
-      await sendResetPasswordEmail({ user, token }, membership ? await loadEmailBrand(db, membership.orgId) : undefined, { db, orgId: membership?.orgId ?? null });
+      const orgId = await newestOrg(user.id);
+      await sendResetPasswordEmail({ user, token }, orgId ? await loadEmailBrand(db, orgId) : undefined, { db, orgId });
     },
     resetPasswordTokenExpiresIn: RESET_TOKEN_TTL_SECONDS,
     revokeSessionsOnPasswordReset: true,
@@ -117,6 +121,8 @@ export const auth = betterAuth({
      * sign-in); the per-email limit lives in `sendResetPasswordEmail`.
      */
     before: createAuthMiddleware(async (ctx) => {
+      // US-AUTH-21: over HTTP, only the routes Spine uses.
+      if (ctx.request && !OPEN_AUTH_ROUTES.has(ctx.path)) throw new APIError("NOT_FOUND");
       // US-MCP-03 (D-258): agents registering themselves are limited per IP.
       if (ctx.path === "/oauth2/register") {
         const ip = (ctx.request && getIP(ctx.request, ctx.context.options)) || "unknown";
@@ -167,6 +173,9 @@ export const auth = betterAuth({
       await recordAgentConnection(db, { userId: current.user.id, orgId, clientId });
     }),
   },
+  // US-AUTH-21: the visitor's address as the API works it out, so the limits on tries count per visitor
+  // behind any number of proxies. Better Auth's own reading gives up when there are two.
+  advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
   /**
    * Explicit, not Better Auth's undocumented defaults (7-day expiresIn /
    * 1-day updateAge) — Phase 5 (Mobile) needs "log in once, stay logged
@@ -190,6 +199,9 @@ export const auth = betterAuth({
     updateAge: 60 * 60 * 24 * 7,
   },
   plugins: [
+    // US-AUTH-21 (D-291): first, so that by the time `bearer` hands over a session's token or `mcp` carries on
+    // an agent's sign-in, the session the password made has been taken back.
+    ...twoFactorPlugins(db, newestOrg),
     organization({
       ac: accessControl,
       roles: {
@@ -204,6 +216,8 @@ export const auth = betterAuth({
       // Invited members join an existing org; nobody self-serves a second
       // one in v1.
       allowUserToCreateOrganization: false,
+      // US-SET-35 is the only way to delete the business.
+      disableOrganizationDeletion: true,
       /**
        * Without this, POST /org/invitations (InvitationsController, wrapping
        * auth.api.createInvitation) still creates the `invitation` row but

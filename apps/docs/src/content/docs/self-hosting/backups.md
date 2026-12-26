@@ -51,6 +51,8 @@ Set these in `.env` and every backup is encrypted and uploaded, keeping 7 daily 
 
 Only encrypted archives are uploaded.
 
+These settings also give the Primary Owner **Back up now** in [Settings › Delete business](../../guide/settings/delete-business/). That last backup is named `spine-final-…`, and clearing out old copies never removes it.
+
 ## Restore
 
 ```bash
@@ -59,13 +61,17 @@ Only encrypted archives are uploaded.
 
 Spine stops while it restores and starts again with the backup's data. Everything is checked before anything changes. An encrypted backup asks for its passphrase (or reads `BACKUP_PASSPHRASE`). On an install that already has data, add `--replace` to delete it first. A backup from a newer version of Spine is refused: upgrade first.
 
+### After deleting the business
+
+Your last backup is named `spine-final-<date>-<time>.tar.gz.enc`. Download it from your bucket, or use the copy you saved, and run `./restore.sh <archive>` on the same server. If someone has already signed up there again, add `--replace`, which deletes their new business first.
+
 ### On a new machine
 
 1. [Install Spine](../install/) with `./install.sh`.
 2. Put the old install's `AUTH_SECRET` in the new `.env` (stored keys are encrypted with it), then restart.
 3. Run `./restore.sh <archive>`.
 
-If the old `AUTH_SECRET` is lost, `./restore.sh <archive> --new-secret` restores anyway: everyone signs in again, and connected AI keys and other stored secrets need entering again.
+If the old `AUTH_SECRET` is lost, `./restore.sh <archive> --new-secret` restores anyway: everyone signs in again, two-factor sign-in is off until each person turns it on again, and connected AI keys and other stored secrets need entering again.
 
 :::caution[Don't delete the volumes]
 `docker compose down -v` deletes your database and files. Use `docker compose down` to stop Spine.

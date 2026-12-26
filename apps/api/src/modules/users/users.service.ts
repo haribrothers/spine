@@ -1,14 +1,14 @@
 import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
-import { REPORTS, deviceName, digestEnabledFor, type AccountSession, type DashboardLayout, type DigestDays, type NotificationPreferences } from "@spine/shared";
+import { PASSWORD_TOO_COMMON_MESSAGE, REPORTS, deviceName, isCommonPassword, digestEnabledFor, type AccountSession, type DashboardLayout, type DigestDays, type NotificationPreferences } from "@spine/shared";
 import { and, desc, eq, isNull, ne, notLike, or, sql } from "drizzle-orm";
 import { AGENT_SESSION_PREFIX } from "../agents/agent-session";
 import { auth } from "../../auth/auth";
-import { verifyPassword } from "../../auth/password";
+import { requirePassword, requireSecondFactor, type Who } from "../../auth/two-factor/identity";
 import { orgLocale } from "../../common/money-format";
 import { orgTimeZone } from "../../common/org-clock";
 import { DATABASE } from "../../db/db.module";
-import type { Database } from "../../db/client";
-import { account, member, session as sessionTable, settings, user } from "../../db/schema";
+import type { Database, Transaction } from "../../db/client";
+import { member, session as sessionTable, settings, user } from "../../db/schema";
 import { loadEmailBrand } from "../email/email-brand";
 import { renderEmail } from "../email/email-layout";
 import { EmailService } from "../email/email.service";
@@ -28,6 +28,8 @@ export interface ProfileRow {
   digestEnabled: boolean;
   digestTime: string;
   digestDays: DigestDays;
+  /** US-AUTH-23 — whether to ask for a code with the password. */
+  twoFactorEnabled: boolean;
   /** US-AUTH-19 — the business's defaults, named where the person's own choice falls back to them. */
   orgDefaults: { meetingReminderLeadMinutes: number; timeZone: string };
 }
@@ -59,6 +61,7 @@ export class UsersService {
         digestEnabled: user.digestEnabled,
         digestTime: user.digestTime,
         digestDays: user.digestDays,
+        twoFactorEnabled: user.twoFactorEnabled,
       })
       .from(user)
       .where(eq(user.id, userId));
@@ -111,7 +114,17 @@ export class UsersService {
    * not with Better Auth's `revokeOtherSessions` (which also replaces this
    * session with one whose cookie this route can't hand back).
    */
-  async changePassword(headers: Headers, currentPassword: string, newPassword: string, signOutOthers: { userId: string; currentSessionId: string | null } | null): Promise<void> {
+  async changePassword(
+    headers: Headers,
+    input: { currentPassword: string; newPassword: string; code?: string },
+    who: Who & { twoFactorEnabled: boolean },
+    signOutOthers: { userId: string; currentSessionId: string | null } | null,
+  ): Promise<void> {
+    const { currentPassword, newPassword, code } = input;
+    // US-AUTH-23: everything that could refuse comes before the code, which is used up once it's right.
+    if (isCommonPassword(newPassword)) throw new BadRequestException({ statusCode: 400, message: PASSWORD_TOO_COMMON_MESSAGE, error: "PASSWORD_TOO_COMMON", field: "newPassword" });
+    await requirePassword(this.db, who.userId, currentPassword, "currentPassword");
+    if (who.twoFactorEnabled) await requireSecondFactor(this.db, who, code);
     await auth.api.changePassword({ headers, body: { currentPassword, newPassword, revokeOtherSessions: false } });
     if (signOutOthers) await this.endOtherSessions(signOutOthers.userId, signOutOthers.currentSessionId);
   }
@@ -124,18 +137,17 @@ export class UsersService {
   async changeEmail(
     userId: string,
     orgId: string | null,
-    input: { newEmail: string; currentPassword: string },
+    input: { newEmail: string; currentPassword: string; code?: string },
     from: { userAgent: string | null; ip: string | null },
   ): Promise<ProfileRow> {
     const [me] = await this.db.select({ name: user.name, email: user.email }).from(user).where(eq(user.id, userId));
     if (!me) throw new NotFoundException("User not found");
-    const [credential] = await this.db.select({ password: account.password }).from(account).where(and(eq(account.userId, userId), eq(account.providerId, "credential")));
-    if (!credential?.password || !(await verifyPassword({ password: input.currentPassword, hash: credential.password }))) {
-      throw new BadRequestException({ statusCode: 400, message: "That password isn't right.", error: "WRONG_PASSWORD", field: "currentPassword" });
-    }
+    await requirePassword(this.db, userId, input.currentPassword, "currentPassword");
     if (input.newEmail === me.email.toLowerCase()) throw new BadRequestException({ statusCode: 400, message: "That's already your sign-in email.", error: "SAME_EMAIL", field: "newEmail" });
     const [taken] = await this.db.select({ id: user.id }).from(user).where(and(sql`lower(${user.email}) = ${input.newEmail}`, ne(user.id, userId)));
     if (taken) throw new ConflictException({ statusCode: 409, message: "Another account uses that email.", error: "EMAIL_TAKEN", field: "newEmail" });
+    // US-AUTH-23
+    await requireSecondFactor(this.db, { userId, orgId, from }, input.code);
     // Written here: Better Auth's own changeEmail is off (no verification emails), and the password is checked above.
     await this.db.update(user).set({ email: input.newEmail, emailVerified: false, updatedAt: new Date() }).where(eq(user.id, userId));
     await this.sendEmailChanged(orgId, userId, me, input.newEmail, from);
@@ -185,10 +197,10 @@ export class UsersService {
   }
 
   /** US-AUTH-17 — ends every session but this one. */
-  async endOtherSessions(userId: string, currentSessionId: string | null): Promise<{ signedOut: number }> {
+  async endOtherSessions(userId: string, currentSessionId: string | null, db: Database | Transaction = this.db): Promise<{ signedOut: number }> {
     // Agents' sessions belong to their connections (US-MCP-04), not to "sign out everywhere else".
     const where = currentSessionId ? and(eq(sessionTable.userId, userId), ne(sessionTable.id, currentSessionId), notAgentSession) : and(eq(sessionTable.userId, userId), notAgentSession);
-    const deleted = await this.db.delete(sessionTable).where(where).returning({ id: sessionTable.id });
+    const deleted = await db.delete(sessionTable).where(where).returning({ id: sessionTable.id });
     return { signedOut: deleted.length };
   }
 

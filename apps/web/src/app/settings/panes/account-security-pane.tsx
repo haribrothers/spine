@@ -4,7 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Laptop, LogOut, Monitor, Smartphone } from "lucide-react";
 import { Badge, Button, Checkbox, FormField, PasswordInput, PasswordStrengthMeter, Spinner, useConfirm } from "@spine/ui";
 import { PASSWORDS_DONT_MATCH_MESSAGE, passwordProblem, type AccountSession } from "@spine/shared";
+import { CodeField, useCodeField } from "../../../components/two-factor/code-field";
+import { TwoFactorCard } from "../../../components/two-factor/two-factor-card";
 import { apiClient } from "../../../lib/api-client";
+import { refusal } from "../../../lib/refusal";
 import { useToast } from "../../../components/toast-host";
 import { useSettingsSaved } from "../../../lib/settings-dirty";
 import { lastActiveLabel } from "../../(app)/team/users/users-list-state";
@@ -24,6 +27,8 @@ const deviceIcon = (device: string) => (/iPhone|Android|phone/.test(device) ? Sm
  * US-AUTH-17 (D-236) — Settings › Your account › Password & security:
  * change the password (signing out other devices unless unticked) and see
  * where the account is signed in, ending one session or all the others.
+ * Two-factor sign-in sits between them (US-AUTH-20); while it's on, a new
+ * password needs a code too (US-AUTH-23).
  */
 export function AccountSecurityPane() {
   const t = useT();
@@ -36,6 +41,7 @@ export function AccountSecurityPane() {
   const [signOutOthers, setSignOutOthers] = useState(true);
   const [errors, setErrors] = useState<{ current?: string; next?: string; again?: string }>({});
   const [saving, setSaving] = useState(false);
+  const code = useCodeField();
   const [sessions, setSessions] = useState<AccountSession[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -57,9 +63,11 @@ export function AccountSecurityPane() {
     const mismatch = next !== again;
     setErrors({ next: problem ?? undefined, again: mismatch ? PASSWORDS_DONT_MATCH_MESSAGE : undefined });
     if (problem || mismatch) return;
+    code.clearError();
     setSaving(true);
     try {
-      await apiClient.put("/users/me/password", { currentPassword: current, newPassword: next, signOutOthers });
+      await apiClient.put("/users/me/password", { currentPassword: current, newPassword: next, signOutOthers, ...code.body });
+      code.reset();
       setCurrent("");
       setNext("");
       setAgain("");
@@ -67,7 +75,9 @@ export function AccountSecurityPane() {
       toast(signOutOthers ? t("settings.security.changedSignedOut") : t("settings.security.changed"), t("settings.security.changedDescription"));
       load();
     } catch (err) {
-      setErrors({ current: err instanceof Error ? err.message : t("settings.security.changeError") });
+      if (code.refused(err)) return;
+      const message = err instanceof Error ? err.message : t("settings.security.changeError");
+      setErrors(refusal(err)?.field === "newPassword" ? { next: message } : { current: message });
     } finally {
       setSaving(false);
     }
@@ -132,18 +142,20 @@ export function AccountSecurityPane() {
             <FormField label={t("settings.security.confirmPassword")} errorText={errors.again}>
               {(field) => <PasswordInput {...field} autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} required />}
             </FormField>
+            <CodeField state={code} disabled={saving} />
             <label className="flex items-center gap-2 text-[13px] font-medium text-on-surface">
               <Checkbox checked={signOutOthers} onCheckedChange={(on) => setSignOutOthers(on === true)} aria-label={t("settings.security.signOutOthersOption")} />
               {t("settings.security.signOutOthersOption")}
             </label>
             <div>
-              <Button type="submit" disabled={saving || !current || !next || !again}>
+              <Button type="submit" disabled={saving || !current || !next || !again || !code.ready}>
                 {saving ? <Spinner size="sm" /> : null}
                 {t("settings.security.changePassword")}
               </Button>
             </div>
           </form>
         </AccountCard>
+        <TwoFactorCard onChanged={load} />
         <AccountCard
           title={t("settings.security.sessionsTitle")}
           description={sessions ? t("settings.security.sessionsDescription", { count: sessions.length }) : undefined}

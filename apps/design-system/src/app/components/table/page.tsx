@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, StatusChip, Table } from "@spine/ui";
+import { Badge, Button, StatusChip, Table } from "@spine/ui";
 import { ComponentPreview } from "@/components/component-preview";
 import { CodeBlock } from "@/components/code-block";
 import { ApiTable, DocLead, DocSection, DocTitle, FeatureList } from "@/components/doc-page";
@@ -90,9 +90,37 @@ export default function TablePage() {
             "Set configurablePageSize to render a PaginationBar (rows-per-page select + summary) instead of a fixed pageSize.",
             "Sticky header row stays visible while scrolling a tall table.",
             "Alternating hover tint on rows.",
+            "The last column, when its key is \"actions\", stays at the right edge while the others scroll under it, with a soft edge while there's more to the right (US-OPS-65). From 768px up; on a phone a row's actions are its ⋯.",
             "Set groupBy to cluster rows that share a key (e.g. every version of the same quote) into one expandable group instead of showing every row flat — sorting and pagination then operate over groups, not raw rows.",
           ]}
         />
+      </DocSection>
+
+      <DocSection id="pinned-actions" title="Row actions stay in view">
+        <DocLead>Scroll this table sideways: the actions stay. A table built by hand gets the same from <code>data-pin-end</code> on the actions cells inside a ScrollX, with <code>--row-tint</code> on a tinted row.</DocLead>
+        <ComponentPreview>
+          <div className="w-full max-w-md">
+            <Table<InvoiceRow>
+              rowKey={(row) => row.number}
+              columns={[
+                { key: "number", header: "Invoice", render: (row) => row.number },
+                { key: "contact", header: "Contact", render: (row) => row.contact },
+                { key: "status", header: "Status", render: (row) => <StatusChip status={row.status}>{row.status}</StatusChip> },
+                { key: "total", header: "Total", align: "right", render: (row) => `$${row.total.toFixed(2)}` },
+                {
+                  key: "actions",
+                  header: "",
+                  render: (row) => (
+                    <Button variant="secondary" size="sm" aria-label={`Open ${row.number}`}>
+                      Open
+                    </Button>
+                  ),
+                },
+              ]}
+              data={rows}
+            />
+          </div>
+        </ComponentPreview>
       </DocSection>
 
       <DocSection id="anatomy" title="Anatomy">

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@spine/ui";
-import { ChevronLeft, ChevronRight, Download, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Pencil, Trash2, X } from "lucide-react";
 import { orgLocaleTag } from "../../../../lib/money";
 import { useT } from "../../../../lib/i18n";
 import type { JobPhoto } from "../types";
@@ -31,6 +31,8 @@ export function PhotoViewer({
   groupLabel,
   onIndexChange,
   onClose,
+  canEdit,
+  onEdit,
   canDelete,
   onDelete,
 }: {
@@ -40,6 +42,9 @@ export function PhotoViewer({
   groupLabel: string;
   onIndexChange: (index: number) => void;
   onClose: () => void;
+  /** US-JOB-40 — offered only for a photo this person may edit. */
+  canEdit?: (photo: JobPhoto) => boolean;
+  onEdit?: (photo: JobPhoto) => void;
   /** US-JOB-39 — offered only for a photo this person may delete. */
   canDelete?: (photo: JobPhoto) => boolean;
   onDelete?: (photo: JobPhoto) => void;
@@ -48,10 +53,13 @@ export function PhotoViewer({
   const open = index !== null && photos[index] !== undefined;
   const photo = open ? photos[index] : null;
   const count = photos.length;
+  const viewer = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open || index === null) return;
     function onKey(e: KeyboardEvent) {
+      // In a dialog over the viewer (a caption, a reason), the arrows move the text cursor.
+      if (e.target instanceof Node && e.target !== document.body && !viewer.current?.contains(e.target)) return;
       if (e.key === "ArrowLeft" && index! > 0) onIndexChange(index! - 1);
       if (e.key === "ArrowRight" && index! < count - 1) onIndexChange(index! + 1);
     }
@@ -67,6 +75,7 @@ export function PhotoViewer({
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent
+        ref={viewer}
         data-testid="photo-viewer"
         className="left-0 top-0 h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 rounded-none border-0 bg-inverse-surface shadow-none [&>button:last-child]:hidden"
       >
@@ -81,6 +90,12 @@ export function PhotoViewer({
                 <Download size={15} aria-hidden />
                 {t("jobs.photoViewer.download")}
               </a>
+              {onEdit && canEdit?.(photo) && (
+                <button type="button" className={barButton} onClick={() => onEdit(photo)} data-testid="photo-viewer-edit">
+                  <Pencil size={15} aria-hidden />
+                  {t("jobs.photoViewer.edit")}
+                </button>
+              )}
               {onDelete && canDelete?.(photo) && (
                 <button type="button" className={`${barButton} text-inverse-danger`} onClick={() => onDelete(photo)} data-testid="photo-viewer-delete">
                   <Trash2 size={15} aria-hidden />

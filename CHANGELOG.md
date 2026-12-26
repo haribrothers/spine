@@ -13,6 +13,66 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-26 — A development build of the field app stops refreshing for no reason
+
+- Metro watched the whole repository and refreshed the running app when any file changed: a web build, an uploaded file, an E2E trace. It now ignores the other apps, docs, backups and Turborepo's logs; a change in the app or in `packages/` still refreshes it. Released apps were never affected.
+- The setup is shared by every native app: `@spine/ui-native/metro-config-base`, also used by `scripts/create-native-app.mjs`. **Test:** `metro-config-base.test.ts`.
+- **Tests:** `us-ops-61` opens a draft from the invoices filtered to drafts, so it no longer depends on one being among the newest ten.
+
+### 2026-12-26 — Security fixes from the two-factor review
+
+- **Every release up to 1.0.0-beta.8 is affected by the first one: update when 1.0.0-beta.9 is out.** The sign-in library's own organisation routes were open beside Spine's, and skipped Spine's checks and audit log. A signed-in Owner could call them to delete the business, invite another Owner or change anyone's role without a password, and a signed-in Staff member could invite people and change roles, though not to or from Owner. They need a signed-in session, so nobody outside the business could. Only the sign-in routes Spine uses are answered now, and a test fails if the library adds another.
+- Limits on sign-in tries count per visitor when Spine is behind two proxies (Traefik in front of Caddy, for example). They were shared by everyone there.
+- A sign-in link could lead to another site if its `next` address hid a tab or new line.
+- Changing your password or sign-in email allows five wrong passwords in 15 minutes. A request can't get a new rate limit by sending a made-up token.
+- A password set by an Owner disconnects the person's connected agents, as a reset by email already did. The Primary Owner's password can't be set by anyone else, whatever their role.
+- **Tests:** `us-auth-21-routes.http.integration.test.ts`, `us-auth-21-next.test.ts`, and cases in `us-auth-21`, `-22`, `-23`, `us-ops-18`, `us-ops-04` and `session-throttler`.
+
+### 2026-12-26 — US-AUTH-20 to US-AUTH-23 and US-MOB-32: two-factor sign-in
+
+- **Settings › Password & security › Two-factor sign-in**, for everyone: sign-in then needs a 6-digit code from an authenticator app after the password. Turning it on gives 10 recovery codes for a lost phone, signs out the person's other devices and disconnects their connected agents. It's off until someone turns it on (D-291).
+- **Settings › Sign-in security** (new, Owners): require it for Owners, Owners and Staff, or Everyone. Whoever is covered sets it up the next time they open Spine, on the web or in the field app, before anything else. Users shows who has it on.
+- **Without a phone or codes:** an Owner resets it for a Staff or Field user from Users. For an Owner, a command on the server turns it off (the guide has it).
+- With it on, a new password or sign-in email, a transfer of primary ownership, a last backup with a passphrase of your own, and deleting the business ask for a code too. A password reset, the "session expired" dialog and an agent's sign-in end at the code as well.
+- Turning it on, off, moving or resetting it, and making or using recovery codes, is emailed to the person and in the audit log.
+- **Field app:** asks for the code, and sets two-factor up when it's required. **It needs a new build of the app.** An older app says "Update Spine to keep going" to people who have it on or need it, and works as before for everyone else. Signing out while choosing a new password now warns first when photos or expenses are waiting to be sent.
+- A backup restored with a new `AUTH_SECRET` turns two-factor off for everyone and says so.
+- **API:** `/users/me/two-factor` (and `/setup`, `/confirm`, `/recovery-codes`, `/turn-off`), `GET/PUT /org/sign-in-security`, `POST /org/members/:id/reset-two-factor`; `code` beside the password on the routes above. **Migration:** `0134_two_factor`. No new setting.
+- **Tests:** `us-auth-20.test.ts`, `us-auth-20` to `us-auth-23.http.integration.test.ts`, `us-auth-20-23.test.tsx`, `us-auth-20-23.spec.ts`, `us-mob-32.test.tsx`. QA sections 303 to 305.
+
+### 2026-12-26 — US-SET-35: delete the business and everything in it
+
+- **Settings › Danger zone › Delete business**, for the Primary Owner: what goes, a complete backup first, then the business's name and your password. Everything then goes at once: records, files, accounts, shared links, queued work and the snapshots taken before upgrades. Spine is as on a first install. Backups made earlier stay (D-290).
+- The backup goes to the backup storage set up on the server, or downloads. It's always encrypted, is opened and checked before it counts, and later backups never remove it. Only when a backup has failed can the business be deleted without one.
+- Every Owner is emailed who deleted the business, when, and where the last backup is.
+- **API:** `GET /org/deletion`, `POST /org/deletion/backup`, `GET /org/deletion/backup/download`, `DELETE /org`. No migration and no new setting.
+- The guide has a page for it, and Backups says how to get a deleted business back. On a phone, Branding's colour picker is now wide enough to tap.
+- **Tests:** `us-set-35.http.integration.test.ts` (including restoring the last backup into a clean install), `us-set-35.test.tsx`, `us-set-35.spec.ts`. `us-ops-62.spec.ts` now opens every Settings pane at phone width; it only saw the list before. QA section 302.
+
+### 2026-12-26 — US-OPS-65: a row's actions stay in view in a wide table
+
+- From 768px up, the last column of a table (⋯, or a row's buttons) stays at the right edge while the other columns scroll under it, with a soft edge while there's more to see. It has the row's own hover and selected tint. It covers every list, the opening balances tabs, a payment's "Applied to" and a journal entry's lines.
+- **Tests:** `us-ops-65.spec.ts`, and `Table` and `ScrollX` component tests. QA section 301.
+
+### 2026-12-26 — US-OPS-64: a PDF shows its first page where it's attached
+
+- A PDF receipt was an empty box in the expense form, on the expense and when approving it: the page embedded the file, which the API's security headers rightly refuse. Its first page is now a picture, there and in every record's Attachments. A PDF that can't be drawn keeps its badge, or says there's no preview.
+- **API:** `GET /files/:id/preview`, for whoever may read the file (D-289).
+- **Tests:** `us-ops-64.http.integration.test.ts` (drawn right, refused like the file, damaged files), `us-ops-64.spec.ts`. QA section 301.
+
+### 2026-12-26 — US-OPS-63: popup buttons are never split over two lines
+
+- "Apply this customer's credit?" had its button labels on two lines, and "Record tax payment" had a button past its edge. Both are now wider, with their three buttons on one row, and no popup splits a label any more. Phones still stack them.
+- **Tests:** `us-ops-63.spec.ts`, and an `AlertDialog` component test. QA section 301.
+
+### 2026-12-26 — US-JOB-40: photos ask for their milestone, and can be corrected
+
+- Adding photos to a job on the web now asks which milestone they show and takes a caption for each before anything uploads. "Edit details", in a photo's menu and in the full-size view, changes either later. The job's activity says so.
+- The people who may delete a photo may edit it. Once its milestone is invoiced, or the job is completed or cancelled, only an Owner can (D-288). The two Team rights are now called "Add, edit and delete own job photos" and "Edit and delete others' job photos".
+- In the full-size view, ← and → typed in a dialog's field no longer change the photo behind it.
+- **API:** `PUT /jobs/:id/photos/:photoId`.
+- **Tests:** `us-job-40.http.integration.test.ts`, `us-job-40.spec.ts`. QA section 300.
+
 ### 2026-12-26 — The field app for 1.0.0-beta.8
 
 - `spine-1.0.0-beta.8.apk` (build 1024) is on the release page. The release notes say how to install it, or update to it, on an Android phone.

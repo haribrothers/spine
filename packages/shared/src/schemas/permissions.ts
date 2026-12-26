@@ -709,13 +709,13 @@ export const CAPABILITY_LABELS: Record<Capability, { label: string; description:
     group: "Manage Jobs",
   },
   "job_photos.edit_own": {
-    label: "Add and delete own job photos",
+    label: "Add, edit and delete own job photos",
     description: "Attach a site photo to a job, and delete a photo you added while the job is open and its milestone isn't invoiced (D-277).",
     group: "Manage Jobs",
   },
   "job_photos.edit_others": {
-    label: "Delete others' job photos",
-    description: "Delete a photo someone else added, while the job is open and its milestone isn't invoiced. A locked photo is Owner-only, with a reason (D-277).",
+    label: "Edit and delete others' job photos",
+    description: "Edit or delete a photo someone else added, while the job is open and its milestone isn't invoiced. A locked photo is Owner-only (D-277, D-288).",
     group: "Manage Jobs",
   },
   "variation_orders.edit_own": {

@@ -6,6 +6,7 @@ import { hashPassword, verifyPassword } from "../../auth/password";
 import { DATABASE } from "../../db/db.module";
 import type { Database } from "../../db/client";
 import { account, auditLog, member, session as sessionTable, user } from "../../db/schema";
+import { endAgentConnections } from "../agents/agent-connections";
 import { AuditLogService } from "../audit/audit-log.service";
 import { loadEmailBrand } from "../email/email-brand";
 import { appUrl, renderEmail } from "../email/email-layout";
@@ -54,14 +55,14 @@ export class MemberPasswordService {
 
   async setPassword(orgId: string, memberId: string, newPassword: string, actorUserId: string): Promise<void> {
     const [target] = await this.db
-      .select({ userId: member.userId, role: member.role, isActive: member.isActive, name: user.name, email: user.email })
+      .select({ userId: member.userId, role: member.role, isPrimaryOwner: member.isPrimaryOwner, isActive: member.isActive, name: user.name, email: user.email })
       .from(member)
       .innerJoin(user, eq(user.id, member.userId))
       .where(and(eq(member.organizationId, orgId), eq(member.id, memberId)));
     if (!target) throw new BadRequestException("Member not found");
     // Ownership before status (07-security): whose password it is decides first.
     if (target.userId === actorUserId) throw new BadRequestException("Change your own password from Profile.");
-    if (target.role !== "staff" && target.role !== "field") throw new ForbiddenException(`Only ${target.name} can change their own password.`);
+    if (target.isPrimaryOwner || (target.role !== "staff" && target.role !== "field")) throw new ForbiddenException(`Only ${target.name} can change their own password.`);
     if (!target.isActive) throw new BadRequestException("Reactivate them before setting their password.");
     this.checkStrength(newPassword);
 
@@ -69,8 +70,9 @@ export class MemberPasswordService {
     await this.db.transaction(async (tx) => {
       await this.writePassword(tx, target.userId, hash);
       await tx.update(user).set({ mustChangePassword: true, updatedAt: new Date() }).where(eq(user.id, target.userId));
-      // Signed out everywhere, web and phone.
+      // Signed out everywhere, web and phone, and their agents with them, as after a reset by email (D-258).
       await tx.delete(sessionTable).where(eq(sessionTable.userId, target.userId));
+      await endAgentConnections(tx, { userId: target.userId, reason: "password_reset", actorUserId });
       await this.audit.record(tx, {
         orgId,
         actorUserId,

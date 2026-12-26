@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
-import type { addJobNoteSchema, addJobPhotoSchema, assignJobSchema, createJobSchema, JobActivityEntry, JobPhotoLockReason, RemoveJobPhotoInput, updateJobSchema } from "@spine/shared";
-import { PHOTO_ALREADY_DELETED_MESSAGE, PHOTO_LOCKED, PHOTO_NOT_YOURS, PHOTO_NOT_YOURS_MESSAGE, PHOTO_REASON_REQUIRED_MESSAGE, REASON_REQUIRED, jobPhotoLock, linkInUse, linkUploadFirst, photoLockedMessage } from "@spine/shared";
+import type { addJobNoteSchema, addJobPhotoSchema, assignJobSchema, createJobSchema, JobActivityEntry, JobPhotoLockReason, RemoveJobPhotoInput, UpdateJobPhotoInput, updateJobSchema } from "@spine/shared";
+import { PHOTO_ALREADY_DELETED_MESSAGE, PHOTO_EDIT_NOT_YOURS_MESSAGE, PHOTO_LOCKED, PHOTO_MILESTONE_INVOICED_MESSAGE, PHOTO_NOT_YOURS, PHOTO_NOT_YOURS_MESSAGE, PHOTO_REASON_REQUIRED_MESSAGE, REASON_REQUIRED, jobPhotoLock, linkInUse, linkUploadFirst, photoEditLockedMessage, photoLockedMessage } from "@spine/shared";
 import { FilesService, assertLinkable } from "../files/files.service";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -447,7 +447,61 @@ export class JobsService {
       const lockedBy = jobPhotoLock(job.status, r.milestoneStatus ?? null);
       const own = (photo.createdByUserId ?? photo.uploadedByUserId) === actorUserId;
       const canDelete = lockedBy ? role === "owner" : own ? mayOwn : mayOthers;
-      return { ...photo, fileId: photo.fileId!, uploadedByName: r.uploadedByName ?? null, locked: lockedBy !== null, lockedBy, canDelete };
+      return { ...photo, fileId: photo.fileId!, uploadedByName: r.uploadedByName ?? null, locked: lockedBy !== null, lockedBy, canDelete, canEdit: canDelete };
+    });
+  }
+
+  /**
+   * US-JOB-40 (D-288) — `PUT /jobs/:id/photos/:photoId`: the caption, the
+   * milestone, or both. The same rules as deleting one (removePhoto below):
+   * ownership first, then the lock, which only an Owner passes; and only an
+   * Owner may move a photo to an invoiced milestone, where it becomes
+   * evidence behind a bill. The job's activity and the photo's history keep
+   * what changed. Saving the same values changes and records nothing.
+   */
+  async updatePhoto(orgId: string, jobId: string, actorUserId: string, photoId: string, input: UpdateJobPhotoInput): Promise<{ id: string; caption: string | null; milestoneId: string | null }> {
+    const job = await this.getOne(orgId, jobId);
+    const which = and(eq(jobPhotos.orgId, orgId), eq(jobPhotos.jobId, jobId), eq(jobPhotos.id, photoId));
+    const [found] = await this.db.select({ createdByUserId: jobPhotos.createdByUserId, uploadedByUserId: jobPhotos.uploadedByUserId }).from(jobPhotos).where(which);
+    if (!found) throw new NotFoundException("Job photo not found");
+    const addedBy = found.createdByUserId ?? found.uploadedByUserId;
+    try {
+      await requireOwnershipCapability(this.db, { orgId, userId: actorUserId }, addedBy, { own: "job_photos.edit_own", others: "job_photos.edit_others" }, "own");
+    } catch (err) {
+      if (err instanceof ForbiddenException && addedBy !== actorUserId) throw new ForbiddenException({ error: PHOTO_NOT_YOURS, message: PHOTO_EDIT_NOT_YOURS_MESSAGE });
+      throw err;
+    }
+    const isOwner = (await getMemberRole(this.db, orgId, actorUserId)) === "owner";
+
+    return this.db.transaction(async (tx) => {
+      const [photo] = await tx.select().from(jobPhotos).where(which).for("update");
+      if (!photo || photo.removedAt) throw new NotFoundException(PHOTO_ALREADY_DELETED_MESSAGE);
+
+      const milestoneId = input.milestoneId === undefined ? photo.milestoneId : input.milestoneId;
+      const caption = input.caption === undefined ? photo.caption : input.caption;
+      const ids = [photo.milestoneId, milestoneId].filter((id): id is string => id !== null);
+      const known = new Map((ids.length ? await tx.select({ id: milestones.id, name: milestones.name, status: milestones.status }).from(milestones).where(and(eq(milestones.jobId, jobId), inArray(milestones.id, ids))) : []).map((m) => [m.id, m]));
+      const from = photo.milestoneId ? known.get(photo.milestoneId) : undefined;
+      const to = milestoneId ? known.get(milestoneId) : undefined;
+      if (milestoneId && !to) throw new BadRequestException("Choose one of this job's milestones.");
+
+      const lock = jobPhotoLock(job.status, from?.status ?? null);
+      const moved = milestoneId !== photo.milestoneId;
+      const toInvoiced = moved && to?.status === "invoiced";
+      if ((lock || toInvoiced) && !isOwner) {
+        throw new ConflictException({ error: PHOTO_LOCKED, message: lock ? photoEditLockedMessage(lock) : PHOTO_MILESTONE_INVOICED_MESSAGE });
+      }
+
+      const changes = [
+        ...(caption !== photo.caption ? [{ field: "caption", from: photo.caption, to: caption }] : []),
+        ...(moved ? [{ field: "milestone", from: from?.name ?? null, to: to?.name ?? null }] : []),
+      ];
+      if (changes.length) {
+        await tx.update(jobPhotos).set({ caption, milestoneId }).where(eq(jobPhotos.id, photoId));
+        await this.auditLog.record(tx, { orgId, actorUserId, action: "photo_updated", entityType: "job", entityId: jobId, contactId: job.contactId, changes });
+        await this.auditLog.record(tx, { orgId, actorUserId, action: "updated", entityType: "job_photo", entityId: photoId, contactId: job.contactId, changes });
+      }
+      return { id: photoId, caption, milestoneId };
     });
   }
 
@@ -588,6 +642,13 @@ export class JobsService {
         case "note_added":
           entries.push({ at, type: "note_added", actorName, detail: null });
           break;
+        case "photo_updated": {
+          // US-JOB-40: the caption it has now (or the one taken off), then the milestone it moved to.
+          const caption = change("caption");
+          const detail = [caption?.to ?? caption?.from, change("milestone")?.to].filter((v): v is string => typeof v === "string" && v.length > 0).join(" · ");
+          entries.push({ at, type: "photo_updated", actorName, detail: detail || null });
+          break;
+        }
         case "photo_removed": {
           // US-JOB-39: the photo's caption or milestone, then the reason an Owner gave for a locked one.
           const detail = [change("photo")?.from, change("reason")?.to].filter((v): v is string => typeof v === "string" && v.length > 0).join(" · ");

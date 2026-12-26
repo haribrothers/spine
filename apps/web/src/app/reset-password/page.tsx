@@ -8,6 +8,8 @@ import { AuthFrame, AuthHeading } from "../../components/auth-frame";
 import { PASSWORDS_DONT_MATCH_MESSAGE, PASSWORD_TOO_COMMON_MESSAGE, passwordProblem } from "@spine/shared";
 import { apiClient } from "../../lib/api-client";
 import { authClient } from "../../lib/auth-client";
+import { passwordStep } from "../../lib/password-step";
+import { CodeStep } from "../../components/two-factor/code-step";
 import { useT } from "../../lib/i18n";
 
 export default function ResetPasswordPage() {
@@ -18,7 +20,7 @@ export default function ResetPasswordPage() {
   );
 }
 
-type LinkState = { kind: "checking" } | { kind: "invalid" } | { kind: "valid"; email: string };
+type LinkState = { kind: "checking" } | { kind: "invalid" } | { kind: "valid"; email: string } | { kind: "code" };
 
 /**
  * US-AUTH-10 — choose a new password from the emailed link. Saving signs
@@ -68,16 +70,25 @@ function ResetPasswordForm() {
       else setError(resetError.message ?? t("auth.resetPassword.saveFailed"));
       return;
     }
-    const { error: signInError } = await authClient.signIn.email({ email: link.email, password });
+    const step = await passwordStep(link.email, password);
     setSaving(false);
+    // US-AUTH-21: a reset link never stands in for the code.
+    if (step.status === "code") setLink({ kind: "code" });
     // The password is saved either way; if signing in fails, log in by hand.
-    router.push(signInError ? "/login" : "/dashboard");
+    else router.push(step.status === "refused" ? "/login" : "/dashboard");
   }
 
   return (
     <AuthFrame scene="login">
       {link.kind === "checking" ? (
         <Spinner />
+      ) : link.kind === "code" ? (
+        <CodeStep
+          heading={(title, body) => <AuthHeading title={title}>{`${t("auth.resetPassword.saved")} ${body}`}</AuthHeading>}
+          onSignedIn={() => router.push("/dashboard")}
+          onStartOver={() => router.push("/login")}
+          startOverLabel={t("auth.actions.backToLogIn")}
+        />
       ) : link.kind === "invalid" ? (
         <div data-testid="reset-link-invalid" className="flex flex-col gap-6">
           <AuthHeading title={t("auth.resetPassword.invalidTitle")}>{t("auth.resetPassword.invalidBody")}</AuthHeading>

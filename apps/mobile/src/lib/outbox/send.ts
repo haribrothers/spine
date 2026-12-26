@@ -1,4 +1,4 @@
-import { AccessRemovedError, ApiError, OfflineError, ServerUnreachableError, SessionExpiredError, UpdateRequiredError } from "../api/errors";
+import { AccessRemovedError, ApiError, OfflineError, ServerUnreachableError, SessionExpiredError, TwoFactorSetupRequiredError, UpdateRequiredError } from "../api/errors";
 import type { RequestOptions, Method } from "../api/request";
 import { MAX_UPLOAD_BYTES, type LocalPhoto, type OutboxItem } from "./types";
 import { outbox } from "./outbox";
@@ -22,7 +22,7 @@ export type FailureKind = "transient" | "rejected" | "paused";
 /** Network trouble retries with back-off and stays "Waiting" (US-MOB-09); a refusal needs fixing. */
 export function classify(error: unknown): FailureKind {
   if (error instanceof RejectedError) return "rejected";
-  if (error instanceof PausedError || error instanceof UpdateRequiredError || error instanceof SessionExpiredError || error instanceof AccessRemovedError) return "paused";
+  if (error instanceof PausedError || error instanceof UpdateRequiredError || error instanceof SessionExpiredError || error instanceof AccessRemovedError || error instanceof TwoFactorSetupRequiredError) return "paused";
   if (error instanceof OfflineError || error instanceof ServerUnreachableError) return "transient";
   if (error instanceof ApiError) return error.status === 408 || error.status === 409 || error.status === 429 || error.status >= 500 ? "transient" : "rejected";
   return "transient";

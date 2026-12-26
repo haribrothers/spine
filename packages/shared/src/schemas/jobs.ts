@@ -75,6 +75,9 @@ export const addJobNoteSchema = z.object({
   body: z.string().min(1),
 });
 
+/** The longest caption the web's photo fields take. */
+export const PHOTO_CAPTION_MAX = 200;
+
 export const addJobPhotoSchema = z.object({
   fileId: uuidSchema,
   caption: z.string().optional().nullable(),
@@ -133,6 +136,7 @@ export const JOB_ACTIVITY_TYPES = [
   "variation_order_created",
   "variation_order_applied",
   "photo_added",
+  "photo_updated",
   "photo_removed",
   "note_added",
   "crew_assigned",
@@ -147,7 +151,8 @@ export interface JobActivityEntry {
   /**
    * The quote number it came from, the new status, the milestone's name
    * (with its invoice number), the variation's quote number, the milestone
-   * a photo came with, the crew member's name, or the release invoice.
+   * a photo came with, an edited photo's caption, the crew member's name,
+   * or the release invoice.
    */
   detail: string | null;
   /** What it points at: the source quote, the invoice, or the variation quote. */
@@ -178,6 +183,29 @@ export const removeJobPhotoSchema = z.object({
   reason: z.string().trim().max(500).optional().nullable(),
 });
 export type RemoveJobPhotoInput = z.infer<typeof removeJobPhotoSchema>;
+
+/**
+ * US-JOB-40 (D-288) — changing a photo's caption or the milestone it shows.
+ * A field left out stays as it is; null clears it. The same people may edit
+ * a photo as may delete it, and only an Owner may edit a locked one or move
+ * a photo to an invoiced milestone.
+ */
+export const updateJobPhotoSchema = z
+  .object({
+    caption: z
+      .string()
+      .trim()
+      .max(PHOTO_CAPTION_MAX, `Keep the caption to ${PHOTO_CAPTION_MAX} characters.`)
+      .nullable()
+      .transform((v) => v || null)
+      .optional(),
+    milestoneId: uuidSchema.nullable().optional(),
+  })
+  .strict();
+export type UpdateJobPhotoInput = z.infer<typeof updateJobPhotoSchema>;
+export const PHOTO_EDIT_NOT_YOURS_MESSAGE = "You can edit only photos you added.";
+export const photoEditLockedMessage = (reason: JobPhotoLockReason) => `This photo can't be edited any more: ${LOCKED_BECAUSE[reason]}. Ask an Owner.`;
+export const PHOTO_MILESTONE_INVOICED_MESSAGE = "That milestone is invoiced, so only an Owner can move a photo to it.";
 
 /** Which lock, if any, applies to a photo: the job's status first, then its milestone's. */
 export function jobPhotoLock(jobStatus: string, milestoneStatus: string | null): JobPhotoLockReason | null {
