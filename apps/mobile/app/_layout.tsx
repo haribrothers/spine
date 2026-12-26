@@ -37,6 +37,8 @@ function RootStack() {
   const signedIn = state.status === "signedIn";
   // US-TEAM-24: an Owner set this password — only "Choose your own password" until they do.
   const mustChoose = state.status === "signedIn" && state.session.member.mustChangePassword === true;
+  // US-MOB-32: an Owner requires two-factor — only "Set up two-factor sign-in" until it's on.
+  const mustSetUp = !mustChoose && state.status === "signedIn" && state.session.member.mustSetUpTwoFactor === true;
 
   // Someone already signed in when this version arrives never needs Welcome.
   useEffect(() => {
@@ -56,7 +58,10 @@ function RootStack() {
           <Stack.Protected guard={!updateRequired && mustChoose}>
             <Stack.Screen name="choose-password" />
           </Stack.Protected>
-          <Stack.Protected guard={!updateRequired && signedIn && !mustChoose}>
+          <Stack.Protected guard={!updateRequired && mustSetUp}>
+            <Stack.Screen name="set-up-two-factor" />
+          </Stack.Protected>
+          <Stack.Protected guard={!updateRequired && signedIn && !mustChoose && !mustSetUp}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="profile" options={profileScreenOptions(Platform.OS, colors, () => router.back())} />
           <Stack.Screen name="sync" options={{ presentation: Platform.OS === "ios" ? "modal" : "card", headerShown: false }} />

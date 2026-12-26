@@ -1,9 +1,9 @@
 import * as Network from "expo-network";
-import { ACCESS_REMOVED_ERROR, CLIENT_TOO_OLD_ERROR, CLIENT_VERSION_HEADER, PASSWORD_CHANGE_REQUIRED_ERROR } from "@spine/shared/mobile";
+import { ACCESS_REMOVED_ERROR, CLIENT_TOO_OLD_ERROR, PASSWORD_CHANGE_REQUIRED_ERROR, TWO_FACTOR_SETUP_REQUIRED_ERROR, TWO_FACTOR_SETUP_REQUIRED_MESSAGE } from "@spine/shared/mobile";
 import { AI_TIMEOUT_ERROR, AI_UNAVAILABLE_ERROR } from "@spine/shared/schemas";
-import { APP_VERSION } from "../app-version";
+import { CLIENT_HEADERS } from "../app-version";
 import { t } from "../i18n";
-import { AccessRemovedError, ApiError, CancelledError, OfflineError, PasswordChangeRequiredError, ServerUnreachableError, SessionExpiredError, UpdateRequiredError } from "./errors";
+import { AccessRemovedError, ApiError, CancelledError, OfflineError, PasswordChangeRequiredError, ServerUnreachableError, SessionExpiredError, TwoFactorSetupRequiredError, UpdateRequiredError } from "./errors";
 
 export type Method = "GET" | "POST" | "PUT" | "DELETE";
 
@@ -48,7 +48,7 @@ export async function apiRequest<T>(
   options: RequestOptions = {},
   online: OnlineCheck = isOnline,
 ): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json", [CLIENT_VERSION_HEADER]: APP_VERSION, ...options.headers };
+  const headers: Record<string, string> = { Accept: "application/json", ...CLIENT_HEADERS, ...options.headers };
   if (options.body !== undefined && !options.formData) headers["Content-Type"] = "application/json";
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
   if (method !== "GET" && options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
@@ -91,6 +91,7 @@ export async function apiRequest<T>(
   if (res.status === 426 || body?.error === CLIENT_TOO_OLD_ERROR) throw new UpdateRequiredError(body?.minimumVersion);
   if (res.status === 403 && body?.error === ACCESS_REMOVED_ERROR) throw new AccessRemovedError(body.message ?? t("mobileApp.errors.accessRemoved"));
   if (res.status === 403 && body?.error === PASSWORD_CHANGE_REQUIRED_ERROR) throw new PasswordChangeRequiredError(body.message ?? t("mobileApp.errors.passwordChangeRequired"));
+  if (res.status === 403 && body?.error === TWO_FACTOR_SETUP_REQUIRED_ERROR) throw new TwoFactorSetupRequiredError(body.message ?? TWO_FACTOR_SETUP_REQUIRED_MESSAGE);
   if (res.status === 401) throw new SessionExpiredError();
   // US-AI-07: the server answered, but its AI provider didn't — "AI didn't answer…", not "the server didn't".
   if (body?.error === AI_UNAVAILABLE_ERROR || body?.error === AI_TIMEOUT_ERROR) throw new ApiError(body.message ?? t("mobileApp.errors.aiDidntAnswer"), res.status, body.error, body);

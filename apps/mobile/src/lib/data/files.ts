@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Directory, File, Paths } from "expo-file-system";
-import { CLIENT_VERSION_HEADER } from "@spine/shared/mobile";
-import { APP_VERSION } from "../app-version";
+import { CLIENT_HEADERS } from "../app-version";
 import { useSignedInSession } from "../session/session-provider";
 
 /** Downloads in flight, so a photo shown twice (the job and its photos) is fetched once. */
@@ -41,7 +40,7 @@ export function useFileUri(fileId: string): string | null {
     let pending = downloading.get(fileId);
     if (!pending) {
       pending = File.downloadFileAsync(`${apiBase}/files/${fileId}`, cachedFile(fileId), {
-        headers: { Authorization: `Bearer ${token}`, [CLIENT_VERSION_HEADER]: APP_VERSION },
+        headers: { Authorization: `Bearer ${token}`, ...CLIENT_HEADERS },
       })
         .then((file) => file.uri)
         .catch(() => null)

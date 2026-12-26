@@ -67,6 +67,14 @@ export class PasswordChangeRequiredError extends Error {
   }
 }
 
+/** 403 TWO_FACTOR_SETUP_REQUIRED — an Owner requires two-factor for this role and it isn't on yet (US-MOB-32). */
+export class TwoFactorSetupRequiredError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "TwoFactorSetupRequiredError";
+  }
+}
+
 /** 401 — the session expired or was revoked elsewhere. */
 export class SessionExpiredError extends Error {
   constructor() {

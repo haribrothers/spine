@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest, type Method, type RequestOptions } from "../api/request";
-import { AccessRemovedError, PasswordChangeRequiredError, SessionExpiredError, UpdateRequiredError } from "../api/errors";
-import { discoverServer, fetchMember, passwordSignIn, revokeSession, SignInError, SIGN_IN_FAILED_MESSAGE, type SignInField } from "./sign-in";
+import { AccessRemovedError, PasswordChangeRequiredError, SessionExpiredError, TwoFactorSetupRequiredError, UpdateRequiredError } from "../api/errors";
+import { codeSignIn, CodeRefusedError, discoverServer, fetchMember, passwordSignIn, revokeSession, SignInError, SIGN_IN_FAILED_MESSAGE, type ServerInfo, type SignInField } from "./sign-in";
 import { clearSession, loadLastSignIn, loadSession, saveSession, type StoredSession } from "./storage";
 import { cache } from "../cache/cache-store";
 import { outbox } from "../outbox/outbox";
@@ -12,13 +12,20 @@ export type SessionState =
   | { status: "signedOut"; notice?: string; lastServer?: string; lastEmail?: string }
   | { status: "signedIn"; session: StoredSession };
 
-export type SignInResult = { ok: true } | { ok: false; field: SignInField; message: string };
+/** US-MOB-32 — the password was right and the code comes next. Kept in memory only, by the screen asking for it. */
+export type WaitingSignIn = ServerInfo & { step: string };
+
+export type SignInResult = { ok: true } | { ok: false; waiting: WaitingSignIn } | { ok: false; waiting?: undefined; field: SignInField; message: string };
+
+export type CodeResult = { ok: true } | { ok: false; message: string; startOver: boolean };
 
 interface SessionContextValue {
   state: SessionState;
   /** True after any request answered 426 CLIENT_TOO_OLD (US-MOB-10). */
   updateRequired: boolean;
   signIn: (server: string, email: string, password: string) => Promise<SignInResult>;
+  /** US-MOB-32 — the code that finishes a waiting sign-in. */
+  enterCode: (waiting: WaitingSignIn, code: string, recovery: boolean) => Promise<CodeResult>;
   signOut: (notice?: string) => Promise<void>;
   /** The most recent signed-in session, kept after sign-out so screens that are unmounting can still render. */
   lastSession: StoredSession | null;
@@ -26,6 +33,8 @@ interface SessionContextValue {
   request: <T>(method: Method, path: string, options?: Omit<RequestOptions, "token">) => Promise<T>;
   /** US-TEAM-24 — saves the password they chose after an Owner set one; the app opens once it's saved. */
   choosePassword: (newPassword: string) => Promise<void>;
+  /** US-MOB-32 — two-factor is on and the recovery codes are saved: the app opens. */
+  twoFactorSetUp: () => Promise<void>;
 }
 
 /** Exported for tests, which render screens with a fixed session. */
@@ -88,6 +97,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const handleError = useCallback(
     (error: unknown) => {
       if (error instanceof PasswordChangeRequiredError) void setMember({ mustChangePassword: true });
+      else if (error instanceof TwoFactorSetupRequiredError) void setMember({ mustSetUpTwoFactor: true });
       else if (error instanceof AccessRemovedError) void endSession(error.message, { discardOutbox: true });
       else if (error instanceof SessionExpiredError) void endSession(error.message);
       else if (error instanceof UpdateRequiredError) setUpdateRequired(true);
@@ -141,16 +151,22 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     };
   }, [handleError]);
 
+  /** Opens the app with a new session token. */
+  const enter = useCallback(async ({ server, apiBase, appUrl }: ServerInfo, token: string) => {
+    const member = await fetchMember(apiBase, token);
+    const session: StoredSession = { server, apiBase, appUrl, token, member };
+    sessionRef.current = session;
+    await saveSession(session);
+    setUpdateRequired(false);
+    setState({ status: "signedIn", session });
+  }, []);
+
   const signIn = useCallback(async (server: string, email: string, password: string): Promise<SignInResult> => {
     try {
       const info = await discoverServer(server);
-      const token = await passwordSignIn(info.apiBase, email, password);
-      const member = await fetchMember(info.apiBase, token);
-      const session: StoredSession = { ...info, token, member };
-      sessionRef.current = session;
-      await saveSession(session);
-      setUpdateRequired(false);
-      setState({ status: "signedIn", session });
+      const answer = await passwordSignIn(info.apiBase, email, password);
+      if ("step" in answer) return { ok: false, waiting: { ...info, step: answer.step } };
+      await enter(info, answer.token);
       return { ok: true };
     } catch (error) {
       if (error instanceof SignInError) return { ok: false, field: error.field, message: error.message };
@@ -161,7 +177,20 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       }
       return { ok: false, field: "form", message: SIGN_IN_FAILED_MESSAGE };
     }
-  }, []);
+  }, [enter]);
+
+  const enterCode = useCallback(async (waiting: WaitingSignIn, code: string, recovery: boolean): Promise<CodeResult> => {
+    try {
+      await enter(waiting, await codeSignIn(waiting.apiBase, waiting.step, code, recovery));
+      return { ok: true };
+    } catch (error) {
+      if (error instanceof CodeRefusedError) return { ok: false, message: error.message, startOver: error.startOver };
+      if (error instanceof UpdateRequiredError) setUpdateRequired(true);
+      // The code was right and is used up, so there's nothing left to type here.
+      const message = error instanceof AccessRemovedError || error instanceof UpdateRequiredError ? error.message : SIGN_IN_FAILED_MESSAGE;
+      return { ok: false, message, startOver: true };
+    }
+  }, [enter]);
 
   const signOut = useCallback(
     async (notice?: string) => {
@@ -180,10 +209,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     [request, setMember],
   );
 
+  const twoFactorSetUp = useCallback(() => setMember({ mustSetUpTwoFactor: false }), [setMember]);
+
   useEffect(() => {
     if (state.status === "signedIn") setLastSession(state.session);
   }, [state]);
 
-  const value = useMemo(() => ({ state, updateRequired, lastSession, signIn, signOut, request, choosePassword }), [state, updateRequired, lastSession, signIn, signOut, request, choosePassword]);
+  const value = useMemo(() => ({ state, updateRequired, lastSession, signIn, enterCode, signOut, request, choosePassword, twoFactorSetUp }), [state, updateRequired, lastSession, signIn, enterCode, signOut, request, choosePassword, twoFactorSetUp]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

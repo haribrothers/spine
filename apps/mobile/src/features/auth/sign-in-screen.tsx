@@ -3,8 +3,9 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-na
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import { Button, FloatingLabelField, FormRow, FormSection, FullWidthButton, OutlinedTextField, Spinner } from "@spine/ui-native";
-import { useSession } from "../../lib/session/session-provider";
+import { useSession, type WaitingSignIn } from "../../lib/session/session-provider";
 import { discoverServer, SignInError, type SignInField } from "../../lib/session/sign-in";
+import { CodeScreen } from "./code-screen";
 import { SignInCompactLogo, SignInHero, useKeyboardOpen } from "./sign-in-hero";
 import { t as translate, useT } from "../../lib/i18n";
 
@@ -16,7 +17,8 @@ type Errors = Partial<Record<SignInField, string>>;
  * the illustration folds to the horizontal logo (`MobSignInKeyboard`) so the
  * fields and "Sign in" stay in view. Errors sit under the field they're about; "Forgot password?" opens the
  * server's reset page in the phone's browser (D-052, US-AUTH-09). A removed
- * membership comes back here with its notice (US-MOB-02).
+ * membership comes back here with its notice (US-MOB-02). With two-factor on,
+ * the right password leads to the code (US-MOB-32).
  */
 export const SERVER_HINT = translate("mobileApp.signIn.serverHint");
 
@@ -30,6 +32,7 @@ export function SignInScreen() {
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
+  const [waiting, setWaiting] = useState<WaitingSignIn | null>(null);
   const passwordRef = useRef(null);
   const keyboardOpen = useKeyboardOpen();
 
@@ -43,7 +46,11 @@ export function SignInScreen() {
     setBusy(true);
     const result = await signIn(server, email, password);
     setBusy(false);
-    if (!result.ok) {
+    if (result.ok) return;
+    if (result.waiting) {
+      setPassword("");
+      setWaiting(result.waiting);
+    } else {
       setErrors(result.field === "password" ? { email: "", password: result.message } : { [result.field]: result.message });
     }
   }
@@ -56,6 +63,18 @@ export function SignInScreen() {
     } catch (error) {
       if (error instanceof SignInError) setErrors({ server: error.message });
     }
+  }
+
+  if (waiting) {
+    return (
+      <CodeScreen
+        waiting={waiting}
+        onStartOver={(message) => {
+          setWaiting(null);
+          setErrors(message ? { form: message } : {});
+        }}
+      />
+    );
   }
 
   return (
