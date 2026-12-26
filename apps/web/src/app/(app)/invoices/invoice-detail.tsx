@@ -858,7 +858,7 @@ export function InvoiceDetail({ invoiceId }: { invoiceId: string }) {
       </AlertDialog>
       {/* D-187 — apply the customer's credit as the invoice is issued. */}
       <AlertDialog open={creditOffer > 0n} onOpenChange={(open) => !open && setCreditOffer(0n)}>
-        <AlertDialogContent>
+        <AlertDialogContent size="wide">
           <AlertDialogHeader>
             <AlertDialogTitle>{t("invoices.detail.creditOfferTitle")}</AlertDialogTitle>
             <AlertDialogDescription>

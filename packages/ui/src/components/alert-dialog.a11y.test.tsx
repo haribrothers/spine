@@ -60,4 +60,25 @@ describe("AlertDialog a11y", () => {
     expect(danger.getAttribute("data-variant")).toBe("danger");
     expect(danger.className).toContain("bg-overdue");
   });
+
+  it("US-OPS-63: three choices fit on one row in a wide dialog, and no label is split", async () => {
+    render(
+      <AlertDialog open>
+        <AlertDialogContent size="wide" data-testid="content">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Apply this customer&apos;s credit?</AlertDialogTitle>
+            <AlertDialogDescription>Halcyon has $500.00 of credit.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Go back</AlertDialogCancel>
+            <Button variant="secondary">Issue without credit</Button>
+            <AlertDialogAction>Apply credit and issue</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>,
+    );
+    expect(screen.getByTestId("content").className).toContain("max-w-lg");
+    for (const button of screen.getAllByRole("button")) expect(button.className).toContain("whitespace-nowrap");
+    await expectNoA11yViolations(document.body);
+  });
 });

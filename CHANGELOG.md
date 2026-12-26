@@ -13,6 +13,11 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-26 — US-OPS-63: popup buttons are never split over two lines
+
+- "Apply this customer's credit?" had its button labels on two lines, and "Record tax payment" had a button past its edge. Both are now wider, with their three buttons on one row, and no popup splits a label any more. Phones still stack them.
+- **Tests:** `us-ops-63.spec.ts`, and an `AlertDialog` component test. QA section 301.
+
 ### 2026-12-26 — The field app for 1.0.0-beta.8
 
 - `spine-1.0.0-beta.8.apk` (build 1024) is on the release page. The release notes say how to install it, or update to it, on an Android phone.
