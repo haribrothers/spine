@@ -13,6 +13,10 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-26 — The field app for 1.0.0-beta.8
+
+- `spine-1.0.0-beta.8.apk` (build 1024) is on the release page. The release notes say how to install it, or update to it, on an Android phone.
+
 ### 2026-12-26 — The field app's build numbers carry on from the earlier betas
 
 - **`scripts/mobile/build-beta.sh`** numbers a build 1000 plus the commit count. The betas up to 1.0.0-beta.6 went up to build 751, before this repository's history began, so counting commits alone made the next APK build 22, and Android refuses to install a lower number over a higher one.
