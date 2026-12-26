@@ -13,6 +13,11 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-26 — A development build of the field app stops refreshing for no reason
+
+- Metro watched the whole repository and refreshed the running app when any file changed: a web build, an uploaded file, an E2E trace. It now ignores the other apps, docs, backups and Turborepo's logs; a change in the app or in `packages/` still refreshes it. Released apps were never affected.
+- The setup is shared by every native app: `@spine/ui-native/metro-config-base`, also used by `scripts/create-native-app.mjs`. **Test:** `metro-config-base.test.ts`.
+
 ### 2026-12-26 — Security fixes from the two-factor review
 
 - **Every release up to 1.0.0-beta.8 is affected by the first one: update when 1.0.0-beta.9 is out.** The sign-in library's own organisation routes were open beside Spine's, and skipped Spine's checks and audit log. A signed-in Owner could call them to delete the business, invite another Owner or change anyone's role without a password, and a signed-in Staff member could invite people and change roles, though not to or from Owner. They need a signed-in session, so nobody outside the business could. Only the sign-in routes Spine uses are answered now, and a test fails if the library adds another.
