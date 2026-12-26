@@ -1,13 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { test, expect } from "@playwright/test";
-import { signUpNewOrg } from "./helpers";
+import { closeSettings, openSettings, signUpNewOrg } from "./helpers";
 
 async function openPane(page: import("@playwright/test").Page) {
-  // US-SET-33: after a reload Settings is still open (it's in the address).
-  if (!(await page.getByTestId("settings-dialog").isVisible())) {
-    await page.getByRole("button", { name: /Owner/ }).last().click();
-    await page.getByRole("menuitem", { name: "Settings" }).click();
-  }
+  await openSettings(page, /Owner/);
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Payment instructions" }).click();
   return dialog;
@@ -33,10 +29,7 @@ test.describe("US-INV-16", () => {
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Your changes have been saved.").first()).toBeVisible();
 
-    await page.keyboard.press("Escape");
-    // Closed, and out of the address, before the reload: otherwise Settings may open again by itself.
-    await expect(page.getByTestId("settings-dialog")).toBeHidden();
-    await expect(page).not.toHaveURL(/settings=/);
+    await closeSettings(page);
     await page.reload();
     dialog = await openPane(page);
     await expect(dialog.getByLabel("How customers can pay")).toHaveValue(instructions);

@@ -1,12 +1,9 @@
 import { test, expect } from "./fixtures";
+import { openSettings } from "./helpers";
 import type { Page } from "@playwright/test";
 
 async function openBranding(page: Page) {
-  // US-SET-33: after a reload Settings is still open (it's in the address).
-  if (!(await page.getByTestId("settings-dialog").isVisible())) {
-    await page.getByRole("button", { name: /E2E Seeded Owner/ }).last().click();
-    await page.getByRole("menuitem", { name: "Settings" }).click();
-  }
+  await openSettings(page, /E2E Seeded Owner/);
   const dialog = page.getByRole("dialog");
   await dialog.getByTestId("settings-sections").getByRole("button", { name: "Branding" }).click();
   return dialog.getByTestId("settings-pane");

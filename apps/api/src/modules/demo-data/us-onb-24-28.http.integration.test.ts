@@ -394,4 +394,27 @@ describe("Demo data that shows the refined screens (requires local Postgres)", (
       });
     });
   }
+
+  it("US-ONB-34 · a business's own open reconciliation is left as it was, and stays when the demo goes", async () => {
+    testApp ??= await createTestApp();
+    db ??= createDb(process.env.DATABASE_URL ?? "postgres://spine:spine@localhost:5432/spine");
+    const email = `us-onb-34-own-${randomUUID()}@example.com`;
+    emails.push(email);
+    const { cookie } = await signUp(testApp.baseUrl, { email, password: "testpassword123", name: "Demo Owner" });
+    const call = async <T>(method: string, route: string, body?: unknown) => {
+      const res = await fetch(`${testApp.baseUrl}${route}`, { method, headers: { cookie, "Content-Type": "application/json", "Idempotency-Key": randomUUID() }, body: body === undefined ? undefined : JSON.stringify(body) });
+      expect(res.status).toBeLessThan(300);
+      return (await res.json()) as T;
+    };
+    type Rec = { id: string; statementEndDate: string; statementClosingBalance: string };
+    const bank = (await call<{ id: string; kind: string; isDefault: boolean }[]>("GET", "/money-accounts")).find((a) => a.kind === "bank" && a.isDefault)!;
+    const own = await call<Rec>("POST", "/bank-reconciliations", { moneyAccountId: bank.id, statementEndDate: "2026-06-30", statementClosingBalance: "123456" });
+    const open = () => call<Rec[]>("GET", `/bank-reconciliations?moneyAccountId=${bank.id}&status=in_progress`);
+    const asItWas = [expect.objectContaining({ id: own.id, statementEndDate: "2026-06-30", statementClosingBalance: "123456" })];
+
+    await call("POST", "/demo-data/seed", {});
+    expect(await open()).toEqual(asItWas);
+    await call("DELETE", "/demo-data");
+    expect(await open()).toEqual(asItWas);
+  }, 180_000);
 });

@@ -38,6 +38,7 @@ import { AccountRegisterService } from "../banking/account-register.service";
 import { VendorCreditsService } from "../purchases/vendor-credits.service";
 import { RecurringBillsService } from "../purchases/recurring-bills.service";
 import { renderDemoReceipt } from "./demo-receipt";
+import { firstOfLastMonthOffset, pickLateCheque } from "./demo-statement";
 import { PublicQuotesService } from "../quotes/public-quotes.service";
 import { QuotePublicTokenService } from "../quotes/quote-public-token.service";
 import { QuotesService } from "../quotes/quotes.service";
@@ -1103,11 +1104,7 @@ export class DemoSeederService {
     const dayOfMonth = +t.today.slice(8, 10);
     const lastMonthEnd = -dayOfMonth;
     const firstOfThisMonth = t.iso(1 - dayOfMonth);
-    const firstOfLastMonth = (() => {
-      const d = new Date(`${firstOfThisMonth}T00:00:00Z`);
-      d.setUTCMonth(d.getUTCMonth() - 1);
-      return d.toISOString().slice(0, 10);
-    })();
+    const firstOfLastMonth = t.iso(firstOfLastMonthOffset(t.today));
 
     const money = async (moneyAccountId: string, direction: "in" | "out", code: string, amount: bigint, offset: number, description: string) => {
       const accountId = codes.get(code);
@@ -1137,7 +1134,8 @@ export class DemoSeederService {
     }
     if (cash) await transfer(bank.id, cash.id, plan.pettyCash, -20, "Petty cash top-up");
     await money(bank.id, "in", "4800", plan.interest, lastMonthEnd, "Interest");
-    await money(bank.id, "out", "6900", plan.bankCharges, -25, "Bank charges");
+    // On the 1st of last month, so last month's statement always starts there, whatever today's date is.
+    await money(bank.id, "out", "6900", plan.bankCharges, firstOfLastMonthOffset(t.today), "Bank charges");
 
     // The bank's statement from the 1st of last month: the account's own entries, one cheque presented a few days into this month, and an SMS charge.
     const register = await this.accountRegisterService.register(orgId, bank.id, { from: firstOfLastMonth, to: t.today, unreconciled: false } as never);
@@ -1152,10 +1150,8 @@ export class DemoSeederService {
         journalLineId: r.journalLineId,
       }));
     const presentedOn = t.iso(Math.min(0, 1 - dayOfMonth + 3));
-    // A vendor payment if last month had one (a cheque, in effect), else the last money out.
-    const outLastMonth = [...lines].reverse().filter((l) => l.date < firstOfThisMonth && l.amount < 0n && l.journalLineId);
     const vendorLines = new Set(register.rows.filter((r) => r.sourceType === "vendor_payment").map((r) => r.journalLineId));
-    const lateCheque = outLastMonth.find((l) => vendorLines.has(l.journalLineId!)) ?? outLastMonth[0];
+    const lateCheque = pickLateCheque(lines, firstOfThisMonth, vendorLines);
     if (lateCheque && presentedOn >= firstOfThisMonth) {
       lateCheque.date = presentedOn;
       lateCheque.late = true;
@@ -1179,15 +1175,24 @@ export class DemoSeederService {
     const lineId = new Map(stored.map((r) => [Number(r.rowNumber), r.id]));
     const withIds = lines.map((l, i) => ({ ...l, statementLineId: lineId.get(i + 2) ?? null, balance: balances[i]! }));
 
+    // The business's own open reconciliation of this account stays as it is: starting another would change that one.
+    const [ownOpen] = await this.db
+      .select({ id: bankReconciliations.id })
+      .from(bankReconciliations)
+      .where(and(eq(bankReconciliations.moneyAccountId, bank.id), eq(bankReconciliations.status, "in_progress")));
+    if (ownOpen) return;
+
     const reconcile = async (endDate: string, closing: bigint, match: typeof withIds, finishOn: number | null) => {
       try {
         const rec = await this.reconciliationsService.start(orgId, actorUserId, { moneyAccountId: bank.id, statementEndDate: endDate, statementClosingBalance: closing });
+        // Marked first, so deleting the demo removes it even if a later step is refused.
+        await this.db.update(bankReconciliations).set({ isDemo: true }).where(eq(bankReconciliations.id, rec.id));
         const matches = match.filter((l) => l.statementLineId && l.journalLineId).map((l) => ({ statementLineId: l.statementLineId!, journalLineIds: [l.journalLineId!], suggestedBy: "person" as const }));
         if (matches.length) await this.reconciliationsService.saveMatches(orgId, rec.id, { matches, exclusions: [] });
         if (finishOn !== null) await this.reconciliationsService.finish(orgId, actorUserId, rec.id);
         await this.db
           .update(bankReconciliations)
-          .set({ isDemo: true, createdAt: t.when(finishOn ?? -1), ...(finishOn !== null ? { finishedAt: t.when(finishOn) } : {}) })
+          .set({ createdAt: t.when(finishOn ?? -1), ...(finishOn !== null ? { finishedAt: t.when(finishOn) } : {}) })
           .where(eq(bankReconciliations.id, rec.id));
         await t.backdateAudit(rec.id, t.when(finishOn ?? -1));
         t.count(finishOn !== null ? "reconciliationsFinished" : "reconciliationsStarted");

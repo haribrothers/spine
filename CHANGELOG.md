@@ -13,6 +13,12 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-26 — The demo's bank reconciliation works on any day of the month
+
+- **Demo data:** loaded from the 26th to the end of a month, Riverstone Builders (the default demo) had no finished bank reconciliation for last month. The one it had started stayed behind after "Delete all demo data". The demo's bank charges are now on the 1st of last month, so its bank statement always starts there, and every reconciliation the demo starts goes when the demo does.
+- A business's own open reconciliation is left alone when it loads the demo. The demo took it over before: it changed its end date, closing balance and matches, and deleting the demo deleted it.
+- **Tests:** `us-onb-34.test.ts` checks the statement for every demo on every day of two years. `us-inv-25` and `us-set-10` reloaded the page while Settings was opening or closing, and failed now and then. Together with `us-inv-16` they now share helpers that wait for it.
+
 ### 2026-12-26 — Version 1.0.0-beta.8
 
 - **Version 1.0.0-beta.8**: the fixes below, with release notes in `.github/release-notes/v1.0.0-beta.8.md`, which say which saved records to check. The version, the download commands, the three Compose files' default image tag and the API reference's version say `1.0.0-beta.8`. No migration and no new setting. The field app hasn't changed.
