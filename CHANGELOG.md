@@ -4,7 +4,7 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Status
 
-**1.0.0-beta.8**, released 2026-12-26. Phases 0–11 are built. Every Phase 12 (Packaging & 1.0) story is done except US-MOB-29, which comes after the 1.0 tag. The security review was signed off on 2026-11-15.
+**1.0.0-beta.9**, released 2026-12-26. Phases 0–11 are built. Every Phase 12 (Packaging & 1.0) story is done except US-MOB-29, which comes after the 1.0 tag. The security review was signed off on 2026-11-15.
 
 ## Next up
 
@@ -12,6 +12,10 @@ What landed, newest first. Add an entry with every change, in the format at the 
 - After the tag: US-MOB-29, the field app in the App Store and Play Store. Later work is planned in [`ROADMAP.md`](ROADMAP.md).
 
 ## Completed
+
+### 2026-12-26 — Version 1.0.0-beta.9
+
+- **Version 1.0.0-beta.9**: the changes below, with release notes in `.github/release-notes/v1.0.0-beta.9.md`, which ask people to check who has access. The version, the download commands, the three Compose files' default image tag and the API reference's version say `1.0.0-beta.9`. **Migration:** `0134_two_factor`. No new setting. **The field app needs a new build.**
 
 ### 2026-12-26 — A development build of the field app stops refreshing for no reason
 
