@@ -1,15 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
-import { signUpNewOrg } from "./helpers";
+import { closeSettings, openSettings, signUpNewOrg } from "./helpers";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4110";
 
 async function openPane(page: Page) {
-  // US-SET-33: after a reload Settings is still open (it's in the address).
-  if (!(await page.getByTestId("settings-dialog").isVisible())) {
-    await page.getByRole("button", { name: /Owner/ }).last().click();
-    await page.getByRole("menuitem", { name: "Settings" }).click();
-  }
+  await openSettings(page, /Owner/);
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Payment instructions" }).click();
   return dialog;
@@ -37,7 +33,7 @@ test.describe("US-INV-25", () => {
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Your changes have been saved.").first()).toBeVisible();
 
-    await page.keyboard.press("Escape");
+    await closeSettings(page);
     await page.reload();
     dialog = await openPane(page);
     await expect(dialog.getByLabel("UPI ID")).toHaveValue("riverstone@okhdfc");

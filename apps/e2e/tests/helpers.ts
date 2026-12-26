@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 const MAILDEV_URL = process.env.MAILDEV_URL ?? "http://localhost:1080";
 
@@ -135,4 +135,25 @@ export async function sendQuoteAndGetPublicLink(
 
   const email = await waitForEmail((e) => e.to.some((t) => t.address === contactEmail));
   return extractLink(email);
+}
+
+/**
+ * Opens Settings from the account menu. US-SET-33: Settings lives in the
+ * address, so after a reload it opens again by itself, a moment after the
+ * page does; then this waits for it instead of opening it a second time.
+ */
+export async function openSettings(page: Page, accountName: RegExp): Promise<void> {
+  const dialog = page.getByTestId("settings-dialog");
+  if (!/[?&]settings=/.test(page.url())) {
+    await page.getByRole("button", { name: accountName }).last().click();
+    await page.getByRole("menuitem", { name: "Settings" }).click();
+  }
+  await expect(dialog).toBeVisible();
+}
+
+/** Closes Settings with Escape, and waits until it's out of the address too: a reload before that would open it again. */
+export async function closeSettings(page: Page): Promise<void> {
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("settings-dialog")).toBeHidden();
+  await expect(page).not.toHaveURL(/[?&]settings=/);
 }
