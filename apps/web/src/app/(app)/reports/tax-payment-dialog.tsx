@@ -180,7 +180,7 @@ export function TaxPaymentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="md" className="max-w-lg">
+      <DialogContent size="md" className="max-w-xl">
         <DialogHeader>
           <DialogTitle>{mode === "payment" ? t("reports.taxPayment.titlePayment") : t("reports.taxPayment.titleRefund")}</DialogTitle>
           <DialogDescription>

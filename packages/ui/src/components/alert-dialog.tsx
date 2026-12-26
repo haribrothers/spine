@@ -28,7 +28,7 @@ AlertDialogOverlay.displayName = "AlertDialogOverlay";
  * `variant="danger"` for delete, void, deactivate and remove (D-058).
  */
 export interface AlertDialogContentProps extends React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content> {
-  /** US-OPS-63: `"wide"` (512px) when it offers three choices, so their labels fit on one row. */
+  /** US-OPS-63: `"wide"` (576px) when it offers three choices, so their labels fit on one row in any system font. */
   size?: "default" | "wide";
 }
 
@@ -39,7 +39,7 @@ export const AlertDialogContent = forwardRef<React.ElementRef<typeof AlertDialog
       ref={ref}
       className={cn(
         "fixed left-1/2 top-1/2 z-[var(--z-modal)] w-[calc(100%-32px)] md:w-full -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-surface p-5 shadow-overlay focus:outline-none",
-        size === "wide" ? "max-w-lg" : "max-w-md",
+        size === "wide" ? "max-w-xl" : "max-w-md",
         className,
       )}
       {...props}
