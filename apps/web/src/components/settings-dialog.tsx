@@ -33,6 +33,7 @@ import {
   Search,
   Shield,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   ToggleRight,
   Trash2,
@@ -73,6 +74,7 @@ import { LeadStagesPane } from "../app/settings/panes/lead-stages-pane";
 import { RemindersPane } from "../app/settings/panes/reminders-pane";
 import { DataPane } from "../app/settings/panes/data-pane";
 import { DataExportPane } from "../app/settings/panes/data-export-pane";
+import { SignInSecurityPane } from "../app/settings/panes/sign-in-security-pane";
 import { DeleteBusinessPane } from "../app/settings/panes/delete-business-pane";
 import { QuoteConversionGuardPane } from "../app/settings/panes/quote-conversion-guard-pane";
 import { DashboardMeetingsScopePane } from "../app/settings/panes/dashboard-meetings-scope-pane";
@@ -121,6 +123,8 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   // Business
   { key: "business", label: t("settings.sections.business.label"), icon: Building2, group: "business", render: () => <BusinessPane />, keywords: [...t("settings.sections.business.keywords", { returnObjects: true })] },
   { key: "branding", label: t("settings.sections.branding.label"), icon: Palette, group: "business", render: () => <BrandingPane />, keywords: [...t("settings.sections.branding.keywords", { returnObjects: true })] },
+  // US-AUTH-22 (D-291): who has to have two-factor on.
+  { key: "sign-in-security", label: t("settings.sections.signInSecurity.label"), icon: ShieldCheck, group: "business", render: (_close, openPane) => <SignInSecurityPane onOpenPane={openPane} />, keywords: [...t("settings.sections.signInSecurity.keywords", { returnObjects: true })] },
   { key: "template", label: t("settings.sections.template.label"), icon: Sparkles, group: "business", render: () => <TemplatePane />, keywords: [...t("settings.sections.template.keywords", { returnObjects: true })] },
   { key: "currency", label: t("settings.sections.currency.label"), icon: Coins, group: "business", render: () => <CurrencyPane />, keywords: [...t("settings.sections.currency.keywords", { returnObjects: true })] },
   // US-SET-23

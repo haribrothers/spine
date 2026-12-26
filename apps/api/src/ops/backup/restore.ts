@@ -121,6 +121,15 @@ export async function checkBackup(archive: string, passphrase?: string): Promise
   }
 }
 
+/** Turns two-factor off for everyone; how many had it on. A backup from before it existed has no such table. */
+async function withoutTwoFactor(sql: postgres.Sql): Promise<number> {
+  const [table] = await sql<{ there: boolean }[]>`select to_regclass('public.two_factor') is not null as there`;
+  if (!table?.there) return 0;
+  await sql`delete from two_factor`;
+  await sql`delete from verification where identifier like 'two-factor-setup-%'`;
+  return (await sql`update "user" set two_factor_enabled = false where two_factor_enabled returning id`).length;
+}
+
 /**
  * US-OPS-04 — puts a backup (US-OPS-03) back: checks everything first (the
  * passphrase, the version, every checksum, that this install is empty and
@@ -138,7 +147,7 @@ export async function restoreBackup(options: RestoreOptions): Promise<RestoreRes
     const secretChanged = Boolean(manifest.authSecretFingerprint && here && manifest.authSecretFingerprint !== here);
     if (secretChanged && !options.newSecret) {
       throw new RestoreRefusedError(
-        "This install's AUTH_SECRET isn't the one the backup was made with, so stored keys (such as the AI provider's) would stop working. Put the old install's AUTH_SECRET in .env and run the restore again — or pass --new-secret to restore anyway (everyone then signs in again, and stored keys are entered again).",
+        "This install's AUTH_SECRET isn't the one the backup was made with, so stored keys (such as the AI provider's) would stop working. Put the old install's AUTH_SECRET in .env and run the restore again — or pass --new-secret to restore anyway (everyone then signs in again, two-factor sign-in is off until each person turns it on again, and stored keys are entered again).",
       );
     }
 
@@ -155,7 +164,8 @@ export async function restoreBackup(options: RestoreOptions): Promise<RestoreRes
     }
     // The dump goes in on stdin, so pg_restore can run anywhere that reaches the database.
     await run(options.pgRestore ?? "pg_restore", ["--no-owner", "--no-privileges", "--exit-on-error", "--dbname", options.databaseUrl], join(content, manifest.database.file));
-    if (secretChanged) {
+    // Without both fingerprints there's no telling, so --new-secret is taken at its word.
+    if (secretChanged || (options.newSecret && !(manifest.authSecretFingerprint && here))) {
       // Better Auth's signing keys are encrypted with AUTH_SECRET, so the old
       // install's can't be read here, and every session check would fail.
       // Better Auth makes new ones on first use; everyone signs in again.
@@ -163,6 +173,9 @@ export async function restoreBackup(options: RestoreOptions): Promise<RestoreRes
       const keys = postgres(options.databaseUrl, { max: 1, onnotice: () => {} });
       try {
         await keys`delete from jwks`;
+        // US-AUTH-22: authenticator keys and recovery codes are encrypted with it too, so nobody could pass the code step.
+        const off = await withoutTwoFactor(keys);
+        if (off) log(`Two-factor sign-in is off for ${off} ${off === 1 ? "person" : "people"}: their keys can't be read with this AUTH_SECRET. They can turn it on again after signing in.`);
       } finally {
         await keys.end();
       }

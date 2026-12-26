@@ -1,5 +1,5 @@
 import { createAuthClient } from "better-auth/react";
-import { organizationClient } from "better-auth/client/plugins";
+import { organizationClient, twoFactorClient } from "better-auth/client/plugins";
 import { oauthProviderClient } from "@better-auth/oauth-provider/client";
 import { authOrigin } from "./public-api-url";
 
@@ -19,7 +19,8 @@ import { authOrigin } from "./public-api-url";
 export const authClient = createAuthClient({
   baseURL: authOrigin(),
   // US-MCP-03: on a page an agent's sign-in sent people to, requests carry its signed query so the flow continues.
-  plugins: [organizationClient(), oauthProviderClient()],
+  // US-AUTH-21: no redirect here; `passwordStep` tells each sign-in form that a code is needed.
+  plugins: [organizationClient(), twoFactorClient(), oauthProviderClient()],
 });
 
 export const { useSession, signIn, signUp, signOut } = authClient;

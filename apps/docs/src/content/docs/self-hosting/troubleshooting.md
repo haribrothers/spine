@@ -44,7 +44,8 @@ Owners open **Settings › Team › Email log** to see every email with its stat
 | Uploads fail | The disk is full (Owners see a banner above 85%), or the `s3` driver's settings are wrong |
 | "This Spine is invite-only" on sign-up | Expected: only the first person can sign up. Ask an Owner for an invitation |
 | Lost the only Owner's password | **Forgot password** on the login page sends a reset link (email must work) |
-| The field app says "Update Spine to keep going" | The server's `MOBILE_MIN_VERSION` is newer than the app; update it from the store |
+| An Owner lost their phone and recovery codes | Turn two-factor off for them on the server: see [Two-factor sign-in](../../guide/settings/two-factor-sign-in/#someone-lost-their-phone-and-their-recovery-codes) |
+| The field app says "Update Spine to keep going" | The server's `MOBILE_MIN_VERSION` is newer than the app, or the person signs in with two-factor and the app is too old to ask for a code; update the app |
 | A restore says the backup's secret doesn't match | Put the old install's `AUTH_SECRET` in `.env`, or add `--new-secret` |
 
 ## Still stuck?

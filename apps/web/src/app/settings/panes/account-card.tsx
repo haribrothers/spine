@@ -9,12 +9,15 @@ export function AccountPaneHeader({ title, description }: { title: string; descr
 }
 
 /** One titled card in a Your account pane. */
-export function AccountCard({ title, description, action, children }: { title: string; description?: string; action?: React.ReactNode; children: React.ReactNode }) {
+export function AccountCard({ title, badge, description, action, children }: { title: string; badge?: React.ReactNode; description?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="rounded-lg border border-border bg-surface p-5" aria-label={title}>
       <div className="mb-3 flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="text-[14.5px] font-semibold text-on-surface">{title}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-[14.5px] font-semibold text-on-surface">{title}</h3>
+            {badge}
+          </div>
           {description && <p className="mt-0.5 text-[13px] text-on-surface-muted">{description}</p>}
         </div>
         {action}

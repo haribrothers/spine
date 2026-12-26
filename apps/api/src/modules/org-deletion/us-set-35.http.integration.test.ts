@@ -12,6 +12,7 @@ import { backupsToPrune } from "../../ops/backup/remote";
 import { restoreBackup } from "../../ops/backup/restore";
 import { fakeBucket, type FakeBucket } from "../../test-utils/fake-bucket";
 import { pgTool } from "../../test-utils/pg-tools";
+import { Browser, turnOnTwoFactor } from "../../test-utils/two-factor";
 import { createTestApp, signUp, type TestApp } from "../../test-utils/test-app";
 import { EmailService, type SendEmailInput } from "../email/email.service";
 import { LocalStorageDriver } from "../files/storage/local-storage.driver";
@@ -106,7 +107,6 @@ describe("US-SET-35 · delete the business and everything in it (requires local 
     const tables = await db.execute<{ t: string }>(sql`select tablename as t from pg_tables where schemaname = 'public'`);
     await db.execute(sql.raw(`truncate table ${tables.map(({ t }) => `public."${t}"`).join(", ")} restart identity cascade`));
     await testApp.app.get(FinalBackupService).forget();
-    (testApp.app.get(OrgDeletionService) as unknown as { passwordTries: { hits: Map<string, number[]> } }).passwordTries.hits.clear();
     sent.length = 0;
     Object.assign(process.env, { BACKUP_PASSPHRASE: "kitchen table lamp", BACKUP_REMOTE: "s3://spine-backups/harbour", BACKUP_REMOTE_ENDPOINT: bucket.url, BACKUP_REMOTE_ACCESS_KEY: "id", BACKUP_REMOTE_SECRET_KEY: "key" });
     Object.assign(bucket, { refuse: null, damage: false });
@@ -269,6 +269,25 @@ describe("US-SET-35 · delete the business and everything in it (requires local 
     expect(res.status).toBe(429);
     expect(await res.json()).toMatchObject({ error: "TOO_MANY_PASSWORDS" });
     expect((await rows()).organization).toBe(1);
+  }, 60_000);
+
+  it("US-AUTH-23: with two-factor on, a chosen passphrase and the deletion each need a code too", async () => {
+    const browser = new Browser(testApp.baseUrl, primary.cookie);
+    const { phone, recoveryCodes } = await turnOnTwoFactor(db, browser, primary.userId, PASSWORD);
+    for (const key of ["BACKUP_PASSPHRASE", "BACKUP_REMOTE"]) delete process.env[key];
+    const ask = { to: "download", passphrase: "three blue kettles", password: PASSWORD };
+    expect((await browser.call("POST", "/org/deletion/backup", ask)).body).toMatchObject({ error: "CODE_NEEDED", field: "code" });
+    expect((await browser.call("POST", "/org/deletion/backup", { ...ask, code: phone.wrong() })).body.error).toBe("WRONG_CODE");
+    expect((await status()).backup).toBeNull();
+    // A server with its own passphrase asks for neither, as before.
+    Object.assign(process.env, { BACKUP_PASSPHRASE: "kitchen table lamp", BACKUP_REMOTE: "s3://spine-backups/harbour" });
+    await backUp({ to: "bucket" });
+
+    expect(await (await remove()).json()).toMatchObject({ statusCode: 400, error: "CODE_NEEDED", field: "code" });
+    expect(await (await remove({ code: phone.wrong() })).json()).toMatchObject({ error: "WRONG_CODE" });
+    expect((await rows()).organization).toBe(1);
+    expect((await remove({ code: recoveryCodes[0] })).status).toBe(200);
+    expect(await rows()).toEqual({});
   }, 60_000);
 
   it("when the deletion fails part-way, everything is as it was", async () => {

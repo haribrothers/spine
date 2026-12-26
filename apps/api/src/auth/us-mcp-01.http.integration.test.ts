@@ -5,6 +5,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "../db/client";
 import { jwks, user } from "../db/schema";
+import { auth } from "./auth";
 import { createTestApp, signUp, type TestApp } from "../test-utils/test-app";
 import { bearerSignIn, ownerWithFieldUser } from "../modules/mobile/field-user.test-helper";
 
@@ -45,7 +46,7 @@ describe("US-MCP-01 · move Spine to Better Auth 1.7 with nobody noticing (requi
     const email = `us-mcp-01-${randomUUID()}@example.com`;
     emails.push(email);
     const { cookie } = await signUp(testApp.baseUrl, { email, password: "testpassword123", name: "Priya Raman" });
-    const mint = async () => ((await (await fetch(`${testApp.baseUrl}/api/auth/token`, { headers: { cookie } })).json()) as { token: string }).token;
+    const mint = async () => (await auth.api.getToken({ headers: new Headers({ cookie }) })).token;
 
     await mint();
     // A 1.6 key had no alg or crv (migration 0129 adds them as null).

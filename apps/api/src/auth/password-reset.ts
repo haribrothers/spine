@@ -39,6 +39,11 @@ export class SlidingWindowLimiter {
     return true;
   }
 
+  /** Forgets a key's hits, after a right answer. */
+  clear(key: string): void {
+    this.hits.delete(key);
+  }
+
   private prune(now: number) {
     for (const [key, times] of this.hits) {
       if (times.every((t) => now - t >= this.limit.windowMs)) this.hits.delete(key);

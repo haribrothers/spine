@@ -4,13 +4,13 @@ import { PRIMARY_OWNER_ONLY_ERROR, businessNameMatches, type BusinessDeleted, ty
 import { and, count, eq, gt, isNull, sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import type { Response } from "express";
-import { SlidingWindowLimiter } from "../../auth/password-reset";
-import { verifyPassword } from "../../auth/password";
+import { requirePassword, requireSecondFactor } from "../../auth/two-factor/identity";
+import type { RequestFrom } from "../../auth/two-factor/notice";
 import { orgLocale } from "../../common/money-format";
 import { orgTimeZone } from "../../common/org-clock";
 import type { Database } from "../../db/client";
 import { DATABASE } from "../../db/db.module";
-import { account, agentConnections, contacts, files, invoices, jobs, member, organization, quotePublicTokens, quotes, user } from "../../db/schema";
+import { agentConnections, contacts, files, invoices, jobs, member, organization, quotePublicTokens, quotes, user } from "../../db/schema";
 import { backupStatus } from "../../ops/backup/backup-status";
 import { AuditLogService } from "../audit/audit-log.service";
 import { loadBusinessName, loadEmailBrand } from "../email/email-brand";
@@ -21,9 +21,6 @@ import { QueueService } from "../queue/queue.service";
 import { emptyInstall } from "./empty-install";
 import { FinalBackupService, backupStorage, bucketPlace } from "./final-backup.service";
 import { DELETED_BUSINESS_FILES_QUEUE, type DeletedBusinessFiles } from "./org-deletion.worker";
-
-/** Passwords tried on this page, per person. */
-export const DELETION_PASSWORD_LIMIT = { max: 5, windowMs: 15 * 60_000 };
 
 const refuse = (status: 400 | 409, error: string, message: string, field?: string) => {
   const body = { statusCode: status, error, message, ...(field ? { field } : {}) };
@@ -38,7 +35,6 @@ const refuse = (status: 400 | 409, error: string, message: string, field?: strin
 @Injectable()
 export class OrgDeletionService {
   private readonly logger = new Logger(OrgDeletionService.name);
-  private readonly passwordTries = new SlidingWindowLimiter(DELETION_PASSWORD_LIMIT);
   private deleting = false;
 
   constructor(
@@ -86,7 +82,7 @@ export class OrgDeletionService {
    * passphrase takes one here, and the password with it: that archive holds
    * everyone's sign-in details, and whoever chose its passphrase can open it.
    */
-  async startBackup(orgId: string, userId: string, input: StartDeletionBackup): Promise<BusinessDeletionStatus> {
+  async startBackup(orgId: string, userId: string, input: StartDeletionBackup, from: RequestFrom): Promise<BusinessDeletionStatus> {
     await this.requirePrimaryOwner(orgId, userId);
     await this.requireOneBusiness();
     if (this.deleting) throw refuse(409, "DELETION_RUNNING", "The business is being deleted.");
@@ -98,7 +94,8 @@ export class OrgDeletionService {
     if (!passphrase) {
       if (!input.passphrase) throw refuse(400, "PASSPHRASE_NEEDED", "Choose a passphrase for this backup.", "passphrase");
       if (!input.password) throw refuse(400, "PASSWORD_NEEDED", "Enter your password.", "password");
-      await this.requirePassword(userId, input.password);
+      await requirePassword(this.db, userId, input.password);
+      await requireSecondFactor(this.db, { orgId, userId, from }, input.code);
       passphrase = input.passphrase;
     }
     await this.audit.record(this.db, { orgId, actorUserId: userId, action: "prepared", entityType: "final_backup", entityId: randomUUID(), contactId: null, changes: { to: input.to === "bucket" ? "Backup storage" : "Download" } });
@@ -120,13 +117,16 @@ export class OrgDeletionService {
     await this.backups.send(file, res).catch((err: Error) => this.logger.warn(`The backup's download didn't finish: ${err.message}`));
   }
 
-  async deleteBusiness(orgId: string, userId: string, input: DeleteBusiness): Promise<BusinessDeleted> {
+  async deleteBusiness(orgId: string, userId: string, input: DeleteBusiness, from: RequestFrom): Promise<BusinessDeleted> {
     const { name: deletedBy } = await this.requirePrimaryOwner(orgId, userId);
     await this.requireOneBusiness();
     const businessName = await loadBusinessName(this.db, orgId);
     if (!businessNameMatches(input.name, businessName)) throw refuse(400, "NAME_MISMATCH", `Type ${businessName} exactly as it's written here.`, "name");
     const backup = this.usableBackup(input.withoutBackup === true);
-    await this.requirePassword(userId, input.password);
+    await requirePassword(this.db, userId, input.password);
+    // US-AUTH-23: a right code is used up, so it's asked after everything else that could refuse.
+    await requireSecondFactor(this.db, { orgId, userId, from }, input.code);
+    // Nothing waits between this check and the next line, so two requests can't both pass.
     if (this.deleting) throw refuse(409, "DELETION_RUNNING", "The business is already being deleted.");
 
     this.deleting = true;
@@ -191,14 +191,6 @@ export class OrgDeletionService {
   private async requireOneBusiness(): Promise<void> {
     const [orgs] = await this.db.select({ n: count() }).from(organization);
     if ((orgs?.n ?? 0) > 1) throw refuse(409, "MORE_THAN_ONE_BUSINESS", "This server holds more than one business, so one can't be deleted from here.");
-  }
-
-  private async requirePassword(userId: string, password: string): Promise<void> {
-    if (!this.passwordTries.hit(userId)) {
-      throw new HttpException({ statusCode: 429, error: "TOO_MANY_PASSWORDS", message: "Too many tries. Wait 15 minutes and try again.", field: "password" }, HttpStatus.TOO_MANY_REQUESTS);
-    }
-    const [credential] = await this.db.select({ password: account.password }).from(account).where(and(eq(account.userId, userId), eq(account.providerId, "credential")));
-    if (!credential?.password || !(await verifyPassword({ password, hash: credential.password }))) throw refuse(400, "WRONG_PASSWORD", "That password isn't right.", "password");
   }
 
   private async countOf(table: PgTable, column: Parameters<typeof eq>[0], orgId: string): Promise<number> {

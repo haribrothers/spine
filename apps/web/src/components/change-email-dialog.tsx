@@ -2,13 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, FormField, Input, PasswordInput, Spinner } from "@spine/ui";
-import { ApiError, apiClient } from "../lib/api-client";
+import { apiClient } from "../lib/api-client";
+import { refusal } from "../lib/refusal";
 import type { Account } from "../lib/account-context";
 import { useT } from "../lib/i18n";
+import { CodeField, useCodeField } from "./two-factor/code-field";
 
 /**
  * US-AUTH-18 (D-236) — a new sign-in email needs the current password; the
- * old address is told. Errors land under the field they're about.
+ * old address is told. With two-factor on, it needs a code too (US-AUTH-23).
+ * Errors land under the field they're about.
  */
 export function ChangeEmailDialog({ open, onOpenChange, onChanged }: { open: boolean; onOpenChange: (open: boolean) => void; onChanged: (account: Account) => void }) {
   const t = useT();
@@ -16,24 +19,28 @@ export function ChangeEmailDialog({ open, onOpenChange, onChanged }: { open: boo
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ newEmail?: string; currentPassword?: string; other?: string }>({});
   const [saving, setSaving] = useState(false);
+  const code = useCodeField();
 
   useEffect(() => {
     if (!open) return;
     setNewEmail("");
     setPassword("");
     setErrors({});
+    code.reset();
   }, [open]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     setErrors({});
+    code.clearError();
     try {
-      const account = await apiClient.put<Account>("/users/me/email", { newEmail: newEmail.trim(), currentPassword: password });
+      const account = await apiClient.put<Account>("/users/me/email", { newEmail: newEmail.trim(), currentPassword: password, ...code.body });
       onOpenChange(false);
       onChanged(account);
     } catch (err) {
-      const field = err instanceof ApiError ? (err.body as { field?: string } | undefined)?.field : undefined;
+      if (code.refused(err)) return;
+      const field = refusal(err)?.field;
       const message = err instanceof Error ? err.message : t("common.changeEmail.failed");
       setErrors(field === "newEmail" || field === "currentPassword" ? { [field]: message } : { other: message });
     } finally {
@@ -56,6 +63,7 @@ export function ChangeEmailDialog({ open, onOpenChange, onChanged }: { open: boo
             <FormField label={t("common.changeEmail.currentPassword")} errorText={errors.currentPassword}>
               {(field) => <PasswordInput {...field} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />}
             </FormField>
+            <CodeField state={code} disabled={saving} />
             {errors.other && (
               <p className="text-[13px] text-overdue" role="alert">
                 {errors.other}
@@ -66,7 +74,7 @@ export function ChangeEmailDialog({ open, onOpenChange, onChanged }: { open: boo
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               {t("common.actions.cancel")}
             </Button>
-            <Button type="submit" disabled={saving || !newEmail.trim() || !password}>
+            <Button type="submit" disabled={saving || !newEmail.trim() || !password || !code.ready}>
               {saving ? <Spinner size="sm" /> : null}
               {t("common.changeEmail.submit")}
             </Button>

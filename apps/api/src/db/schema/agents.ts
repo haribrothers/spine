@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { boolean, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { oauthClient, organization, user } from "./auth";
 
-export const agentConnectionEndEnum = pgEnum("agent_connection_end", ["disconnected", "owner", "deactivated", "removed", "password_reset", "idle"]);
+export const agentConnectionEndEnum = pgEnum("agent_connection_end", ["disconnected", "owner", "deactivated", "removed", "password_reset", "two_factor", "idle"]);
 
 /**
  * US-MCP-03, US-MCP-04 (D-258) — one person's connection to one agent: made

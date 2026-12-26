@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { secondFactorSchema } from "./two-factor.ts";
 
 /** S-10.17 — self-service profile editing, available to every role. */
 /** US-AUTH-18 (D-236): email changes go through `changeEmailSchema`, with the password. */
@@ -14,12 +15,16 @@ export const changePasswordSchema = z.object({
   newPassword: z.string().min(8),
   /** US-AUTH-17 — sign out every other session too (on unless unticked). */
   signOutOthers: z.boolean().optional(),
+  /** US-AUTH-23 — needed when two-factor is on. */
+  code: secondFactorSchema.optional(),
 });
 
 /** US-AUTH-18 — a new sign-in email needs the current password. */
 export const changeEmailSchema = z.object({
   newEmail: z.string().trim().toLowerCase().email("Enter an email address like name@example.com."),
   currentPassword: z.string().min(1, "Enter your current password."),
+  /** US-AUTH-23 — needed when two-factor is on. */
+  code: secondFactorSchema.optional(),
 });
 
 /** US-AUTH-17 — one place this account is signed in. */

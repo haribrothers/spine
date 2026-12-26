@@ -64,6 +64,8 @@ export const user = pgTable("user", {
   recentSearches: jsonb("recent_searches").$type<string[]>(),
   /** US-TEAM-24 (D-233) — an Owner set this password; they choose their own before anything else works. */
   mustChangePassword: boolean("must_change_password").default(false).notNull(),
+  /** US-AUTH-20 (D-291) — sign-in needs a code after the password. Never without a `two_factor` row. */
+  twoFactorEnabled: boolean("two_factor_enabled").default(false).notNull(),
   /**
    * PRD S-10.22 — per-user override of the org's default meeting-reminder
    * lead time (minutes before a meeting starts to send the S-10.21
@@ -129,6 +131,30 @@ export const account = pgTable(
       .notNull(),
   },
   (table) => [index("account_userId_idx").on(table.userId)],
+);
+
+/**
+ * US-AUTH-20 (D-291) — a person's authenticator key and recovery codes, both
+ * encrypted with AUTH_SECRET. The columns down to `lockedUntil` are Better
+ * Auth's two-factor plugin's; a row exists only while two-factor is on.
+ */
+export const twoFactor = pgTable(
+  "two_factor",
+  {
+    id: text("id").primaryKey(),
+    secret: text("secret").notNull(),
+    backupCodes: text("backup_codes").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    verified: boolean("verified").default(true).notNull(),
+    failedVerificationCount: integer("failed_verification_count").default(0).notNull(),
+    lockedUntil: timestamp("locked_until"),
+    /** The 30-second step of the last code accepted: that code and any before it are refused from then on. */
+    lastUsedStep: integer("last_used_step"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("two_factor_user_id_idx").on(table.userId)],
 );
 
 export const verification = pgTable(

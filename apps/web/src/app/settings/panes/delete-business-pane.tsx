@@ -13,7 +13,9 @@ import {
   type DeletionBackupState,
   type StartDeletionBackup,
 } from "@spine/shared";
-import { ApiError, apiClient } from "../../../lib/api-client";
+import { CodeField, useCodeField } from "../../../components/two-factor/code-field";
+import { apiClient } from "../../../lib/api-client";
+import { refusal } from "../../../lib/refusal";
 import { BUSINESS_DELETED_PATH, rememberDeletedBusiness } from "../../../lib/deleted-business";
 import { t, useT } from "../../../lib/i18n";
 import { orgLocaleTag } from "../../../lib/money";
@@ -30,13 +32,11 @@ export function backupTime(iso: string, now = new Date()): string {
     : t("settings.deleteBusiness.onDate", { date: at.toLocaleDateString(orgLocaleTag(), { month: "short", day: "numeric", year: "numeric" }), time });
 }
 
-/** The API's own words and field for a refusal: `ApiError.message` is replaced for a 403. */
-const refusal = (err: unknown) => (err instanceof ApiError ? (err.body as { message?: string; error?: string; field?: string } | null) : null);
-
 /**
  * US-SET-35 (D-290) — Settings › Danger zone › Delete business, for the Primary
  * Owner: what goes, a complete backup, then the business's name and the
- * owner's password. Deleting is off, and says why, until all three are there.
+ * owner's password (and a code, with two-factor on: US-AUTH-23). Deleting is
+ * off, and says why, until all of it is there.
  */
 export function DeleteBusinessPane({ onOpenPane }: { onOpenPane: (key: string) => void }) {
   const t = useT();
@@ -48,6 +48,7 @@ export function DeleteBusinessPane({ onOpenPane }: { onOpenPane: (key: string) =
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ name?: string; password?: string; form?: string }>({});
   const [deleting, setDeleting] = useState(false);
+  const code = useCodeField();
   const wasRunning = useRef(false);
   const reasonId = useId();
   const withoutId = useId();
@@ -121,21 +122,24 @@ export function DeleteBusinessPane({ onOpenPane }: { onOpenPane: (key: string) =
           ? t("settings.deleteBusiness.confirm.needsName")
           : !password
             ? t("settings.deleteBusiness.confirm.needsPassword")
-            : null;
+            : !code.ready
+              ? t("settings.deleteBusiness.confirm.needsCode")
+              : null;
 
   async function remove(e: React.FormEvent) {
     e.preventDefault();
     if (reason || deleting) return;
     setErrors({});
+    code.clearError();
     setDeleting(true);
     try {
-      rememberDeletedBusiness(await apiClient.delete<BusinessDeleted>("/org", { name, password, ...(without ? { withoutBackup: true } : {}) }));
+      rememberDeletedBusiness(await apiClient.delete<BusinessDeleted>("/org", { name, password, ...code.body, ...(without ? { withoutBackup: true } : {}) }));
       // A full load: everything this page holds belongs to a business that's gone.
       window.location.replace(BUSINESS_DELETED_PATH);
     } catch (err) {
       const why = refusal(err);
       const message = why?.message ?? t("settings.deleteBusiness.confirm.error");
-      setErrors(why?.field === "name" ? { name: message } : why?.field === "password" ? { password: message } : { form: message });
+      if (!code.refused(err)) setErrors(why?.field === "name" ? { name: message } : why?.field === "password" ? { password: message } : { form: message });
       setDeleting(false);
       void load();
     }
@@ -201,6 +205,7 @@ export function DeleteBusinessPane({ onOpenPane }: { onOpenPane: (key: string) =
             <FormField label={t("settings.deleteBusiness.confirm.password")} errorText={errors.password}>
               {(field) => <PasswordInput {...field} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" disabled={deleting} />}
             </FormField>
+            <CodeField state={code} disabled={deleting} />
           </div>
           {errors.form && (
             <Alert variant="critical">
@@ -279,7 +284,7 @@ function BackUp({
   const [error, setError] = useState<string | null>(null);
 
   /** Returns what the API refused, for the passphrase form to show beside its field. */
-  async function start(input: StartDeletionBackup): Promise<{ message: string; field?: string } | null> {
+  async function start(input: StartDeletionBackup): Promise<{ message: string; field?: string; err: unknown } | null> {
     setError(null);
     setStarting(true);
     try {
@@ -288,7 +293,7 @@ function BackUp({
       return null;
     } catch (err) {
       const why = refusal(err);
-      return { message: why?.message ?? t("settings.deleteBusiness.backup.startError"), field: why?.field };
+      return { message: why?.message ?? t("settings.deleteBusiness.backup.startError"), field: why?.field, err };
     } finally {
       setStarting(false);
     }
@@ -353,7 +358,7 @@ function BackUp({
       <AlertDescription>{error}</AlertDescription>
     </Alert>
   );
-  const form = asking && <PassphraseForm busy={starting} onCancel={() => setAsking(false)} onSubmit={(passphrase, password) => start({ to: "download", passphrase, password })} />;
+  const form = asking && <PassphraseForm busy={starting} onCancel={() => setAsking(false)} onSubmit={(input) => start({ to: "download", ...input })} />;
 
   if (backup?.status === "failed") {
     const again = backup.to === "bucket" && status.bucket !== null;
@@ -428,11 +433,12 @@ function BackUp({
 }
 
 /** A download on a server without a backup passphrase: choose one, and confirm it's you, as that file opens with it. */
-function PassphraseForm({ busy, onCancel, onSubmit }: { busy: boolean; onCancel: () => void; onSubmit: (passphrase: string, password: string) => Promise<{ message: string; field?: string } | null> }) {
+function PassphraseForm({ busy, onCancel, onSubmit }: { busy: boolean; onCancel: () => void; onSubmit: (input: { passphrase: string; password: string; code?: string }) => Promise<{ message: string; field?: string; err: unknown } | null> }) {
   const t = useT();
   const [passphrase, setPassphrase] = useState("");
   const [again, setAgain] = useState("");
   const [password, setPassword] = useState("");
+  const code = useCodeField();
   const [errors, setErrors] = useState<{ passphrase?: string; again?: string; password?: string; form?: string }>({});
 
   async function submit(e: React.FormEvent) {
@@ -441,8 +447,9 @@ function PassphraseForm({ busy, onCancel, onSubmit }: { busy: boolean; onCancel:
     const mismatch = passphrase !== again ? t("settings.deleteBusiness.backup.passphraseMismatch") : undefined;
     setErrors({ passphrase: short, again: mismatch });
     if (short || mismatch) return;
-    const refused = await onSubmit(passphrase, password);
-    if (refused) setErrors(refused.field === "password" ? { password: refused.message } : refused.field === "passphrase" ? { passphrase: refused.message } : { form: refused.message });
+    code.clearError();
+    const refused = await onSubmit({ passphrase, password, ...code.body });
+    if (refused && !code.refused(refused.err)) setErrors(refused.field === "password" ? { password: refused.message } : refused.field === "passphrase" ? { passphrase: refused.message } : { form: refused.message });
   }
 
   return (
@@ -457,6 +464,7 @@ function PassphraseForm({ busy, onCancel, onSubmit }: { busy: boolean; onCancel:
         <FormField label={t("settings.deleteBusiness.backup.password")} errorText={errors.password}>
           {(field) => <PasswordInput {...field} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />}
         </FormField>
+        <CodeField state={code} disabled={busy} />
       </div>
       {errors.form && (
         <Alert variant="critical">
@@ -464,7 +472,7 @@ function PassphraseForm({ busy, onCancel, onSubmit }: { busy: boolean; onCancel:
         </Alert>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy || !code.ready}>
           {busy && <Spinner size="sm" />}
           {t("settings.deleteBusiness.backup.make")}
         </Button>

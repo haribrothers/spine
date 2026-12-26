@@ -21,6 +21,8 @@ export const EMAIL_KINDS = [
   "password_set_by_owner",
   // US-AUTH-18: someone changed their sign-in email (sent to the old address).
   "email_changed",
+  // US-AUTH-20: two-factor sign-in turned on or off, moved or reset, or its recovery codes made or used.
+  "two_factor",
   "verification",
   "data_export",
   "test",
@@ -42,6 +44,7 @@ export const EMAIL_KIND_LABELS: Record<EmailKind, string> = {
   password_reset: "Password reset",
   password_set_by_owner: "Password changed by an owner",
   email_changed: "Sign-in email changed",
+  two_factor: "Two-factor sign-in",
   verification: "Verification",
   data_export: "Data export",
   test: "Test",

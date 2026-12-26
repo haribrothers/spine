@@ -1,0 +1,88 @@
+---
+title: Two-factor sign-in
+description: Sign in with a code from your phone as well as your password, require it for your team, and get back in without your phone.
+sidebar:
+  order: 20
+---
+
+With two-factor sign-in on, Spine asks for a 6-digit code from your phone after your password. Someone who gets hold of your password still can't get in.
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import Screenshot from "../../../../components/Screenshot.astro";
+
+<Aside type="note" title="Who can do this">Everyone can turn it on for their own account. Only Owners can require it, or reset it for someone else.</Aside>
+
+You need an authenticator app on your phone: Google Authenticator, 1Password, Aegis, the iPhone's own Passwords app, or any other that shows 6-digit codes. The app works without a signal. Spine never sends codes by email or text message.
+
+## Turn it on
+
+<Steps>
+
+1. **Open Settings › Password & security** — Under **Two-factor sign-in**, press **Turn on** and enter your password.
+
+2. **Scan the QR code** — In your authenticator app, add an account and scan it. If you can't scan it, press **Copy key** and paste the key into the app.
+
+3. **Type the code** — Enter the 6 digits the app shows. Two-factor is on once that code is right. Your other devices are signed out and any AI agents you connected are disconnected, because they got in without a code. Sign in or connect them again.
+
+4. **Save your recovery codes** — You get 10, and Spine shows them once. **Copy** or **Download** them, keep them somewhere other than your phone, tick that you've saved them, and press **Done**.
+
+</Steps>
+
+<Screenshot id="settings-two-factor" alt="Turn on two-factor: its three steps, Password, Scan and Save codes, starting with your password" />
+
+## Sign in with a code
+
+After your password, type the code your app shows. Spine checks it as soon as the sixth digit is in. Each code works once, and there's a new one every 30 seconds.
+
+- **Without your phone**, press **Use a recovery code** and type one of the codes you saved. Each works once. Spine emails you when one is used.
+- **After five wrong codes**, you start again with your password. After ten in a row, wait 15 minutes.
+- **If a right code is refused**, check that your phone sets its time automatically. The codes depend on the time.
+
+You stay signed in for as long as before, so you won't be asked often. Spine asks for a code at every new sign-in, and doesn't remember browsers.
+
+### When else you're asked for a code
+
+Spine also asks for one before the few actions that could lose your account or business: changing your password or sign-in email, transferring primary ownership, resetting someone else's two-factor, downloading a last backup with a passphrase you choose, and deleting the business.
+
+## Get new recovery codes, or a new phone
+
+All in **Settings › Password & security**, with your password and a code:
+
+- **New recovery codes** — makes 10 new ones, and the old ones stop working. Settings warns you when you have 3 or fewer left.
+- **Move to a new phone** — set up the new phone with a new QR code. The old phone's codes stop working once the new one is set up.
+- **Turn off** — your password alone signs you in again. You can't turn it off while your business requires it.
+
+## Require it for your team
+
+<Steps>
+
+1. **Turn it on for yourself** — You can't require it until yours is on.
+
+2. **Open Settings › Sign-in security** — Under **Require two-factor for**, choose **Nobody**, **Owners**, **Owners and Staff** or **Everyone**. Spine says how many of them haven't set it up yet.
+
+3. **Press Save** — The next time each of them opens Spine, on the web or in the field app, they set it up before anything else.
+
+</Steps>
+
+<Screenshot id="settings-sign-in-security" alt="Settings, Sign-in security: who two-factor is required for, from Nobody to Everyone" />
+
+<Aside type="caution">Before you choose **Everyone**, give your crew the newest field app. An older one stops and says "Update Spine to keep going". Anything waiting to send stays on the phone.</Aside>
+
+**Team › Users** shows a **Two-factor** badge on everyone who has it on.
+
+## Someone lost their phone and their recovery codes
+
+- **A Staff or Field user:** an Owner opens **Team › Users**, the person's row menu, and **Reset two-factor**. It asks for your own password, and a code if yours is on. They're signed out everywhere, their connected agents are disconnected, and they're emailed. Their password alone signs them in until they set it up again. Make sure it's really them asking.
+- **An Owner:** another Owner can't reset it. Whoever looks after the server runs this in the folder Spine is installed in, with the email the Owner signs in with:
+
+  ```sh
+  docker compose exec api node apps/api/dist/scripts/turn-off-two-factor.js you@example.com
+  ```
+
+  It turns two-factor off for that account, signs it out everywhere, and emails the Owner. Turn it on again after signing in.
+
+<Aside type="tip">A password reset link doesn't turn two-factor off: you're asked for a code after choosing the new password.</Aside>
+
+## What's recorded
+
+The [audit log](../../team/use-the-audit-log/) records when two-factor is turned on or off, moved or reset, when new recovery codes are made and when one is used. The person is emailed each time. No email or log ever holds a code or a key.

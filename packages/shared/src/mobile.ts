@@ -11,6 +11,31 @@ export const CLIENT_VERSION_HEADER = "X-Spine-Client-Version";
 export const CLIENT_TOO_OLD_ERROR = "CLIENT_TOO_OLD";
 export const CLIENT_TOO_OLD_MESSAGE = "Update Spine to keep going";
 
+/**
+ * US-MOB-32 (D-291) — sent by the field app from the first version that knows
+ * the code step. An app that sends its version without this one is told to
+ * update, but only when the person signing in has two-factor on or needs it.
+ */
+export const TWO_FACTOR_CLIENT_HEADER = "X-Spine-Two-Factor";
+/**
+ * The sign-in waiting for its code. A browser keeps it in a cookie; the field
+ * app has none (D-016), so it gets it in this header with the answer to the
+ * password, and sends it back with the code.
+ */
+export const TWO_FACTOR_STEP_HEADER = "X-Spine-Two-Factor-Step";
+/**
+ * What an app from before the code step gets in place of a session token.
+ * It only shows "Update Spine to keep going" for requests after sign-in, so
+ * it's let that far; this is nobody's session, and every request carrying it
+ * is answered 426.
+ */
+export const UPDATE_FIRST_TOKEN = "update-first";
+export const TWO_FACTOR_APP_TOO_OLD_MESSAGE = "Update the Spine app to sign in with a code.";
+
+/** 403 — the Owner requires two-factor for this role and it isn't on yet (US-AUTH-22). */
+export const TWO_FACTOR_SETUP_REQUIRED_ERROR = "TWO_FACTOR_SETUP_REQUIRED";
+export const TWO_FACTOR_SETUP_REQUIRED_MESSAGE = "Turn on two-factor sign-in to keep going.";
+
 /** 403 — the caller's membership of the active organisation was deactivated. */
 export const ACCESS_REMOVED_ERROR = "ACCESS_REMOVED";
 

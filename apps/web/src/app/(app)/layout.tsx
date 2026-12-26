@@ -23,6 +23,8 @@ export default async function AuthenticatedLayout({ children }: { children: Reac
   const [session, membership, money, themePreset] = await Promise.all([getSession(), getMyMembership(), getOrgMoney(), getOrgThemePreset()]);
   // US-TEAM-24 (D-233): an Owner set this password — they choose their own before anything else.
   if (membership?.mustChangePassword) redirect("/choose-password");
+  // US-AUTH-22: the business requires two-factor, so it comes before anything else too.
+  if (membership?.mustSetUpTwoFactor) redirect("/set-up-two-factor");
   return (
     <OrgMoneyProvider currency={money.currency} locale={money.locale}>
       <OrgThemePreset preset={themePreset} />

@@ -14,6 +14,8 @@ export interface AxeViolation {
 export async function axeViolations(page: Page, exclude: string[] = []): Promise<AxeViolation[]> {
   await page.addScriptTag({ content: AXE_SOURCE });
   return (await page.evaluate(`(async () => {
+    // A button that has just been enabled is half way between two colours for a moment.
+    await Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => undefined)));
     const result = await window.axe.run({ exclude: ${JSON.stringify(exclude.map((s) => [s]))} }, {
       runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
       resultTypes: ["violations"],

@@ -53,6 +53,7 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   ai_settings: "AI assistant",
   ai_request: "AI request",
   agents_settings: "Connected agents",
+  sign_in_security: "Sign-in security",
   agent_connection: "Agent connection",
   agent_request: "Agent request",
   note: "Note",
@@ -69,7 +70,7 @@ export function auditEntityLabel(entityType: string): string {
 
 /** "accepted_in_person" → "Accepted in person"; "approve" → "Approved". */
 export function auditActionLabel(action: string): string {
-  const special: Record<string, string> = { approve: "Approved", role_changed: "Role changed", primary_owner_transferred: "Primary owner transferred", password_set: "Password set by an owner", members_changed: "Members changed", privileges_changed: "Permissions changed", read_document: "Read a document", draft_email: "Drafted an email", draft_quote_lines: "Drafted quote lines", bank_suggestions: "Suggested bank matches" };
+  const special: Record<string, string> = { approve: "Approved", role_changed: "Role changed", primary_owner_transferred: "Primary owner transferred", password_set: "Password set by an owner", two_factor_on: "Two-factor turned on", two_factor_off: "Two-factor turned off", two_factor_moved: "Two-factor moved to another phone", two_factor_reset: "Two-factor reset", recovery_codes_made: "New recovery codes", recovery_code_used: "Recovery code used", members_changed: "Members changed", privileges_changed: "Permissions changed", read_document: "Read a document", draft_email: "Drafted an email", draft_quote_lines: "Drafted quote lines", bank_suggestions: "Suggested bank matches" };
   if (special[action]) return special[action];
   // US-MCP-08: an agent's calls read as sentences — "Read a quote", "Listed invoices", "Drafted a vendor bill".
   const agent = /^(read|listed|drafted|created|added)_(.+)$/.exec(action);

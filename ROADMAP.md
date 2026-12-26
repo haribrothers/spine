@@ -31,7 +31,6 @@ Small, accounting-first gaps that 1.0 users and their accountants will ask for f
 | Documents | More Indian scripts on PDFs | Tamil, Telugu, Kannada, Malayalam, Bengali, Gujarati, Gurmukhi and Odia fonts | Devanagari and Latin ship in 1.0 |
 | Documents | Documents inbox | Upload or forward bills and receipts by email into an inbox, then turn one into a bill or expense | Attachments on records come first |
 | Reports | Scheduled report emails | Email a chosen report as PDF or Excel on a schedule | Export arrives in 1.0 |
-| Platform | Two-factor sign-in | TOTP for Owners, then everyone | Not in 1.0 |
 | Notifications | Notification email preferences | Let each member choose which notification emails they get | Footer explains why they get them in 1.0 |
 | Notifications | Discount approval notification | Notify Owners when a quote needs discount approval, besides the banner | The banner is the signal in 1.0 |
 

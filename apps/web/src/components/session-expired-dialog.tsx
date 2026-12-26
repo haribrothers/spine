@@ -17,7 +17,8 @@ import {
   Spinner,
 } from "@spine/ui";
 import { SESSION_EXPIRED_EVENT } from "../lib/api-client";
-import { authClient } from "../lib/auth-client";
+import { passwordStep } from "../lib/password-step";
+import { CodeStep } from "./two-factor/code-step";
 import { loginUrlFor } from "../lib/safe-next";
 import { useT } from "../lib/i18n";
 
@@ -34,7 +35,7 @@ export function SessionExpiredDialog({ email }: { email: string }) {
   const t = useT();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [step, setStep] = useState<"notice" | "login">("notice");
+  const [step, setStep] = useState<"notice" | "login" | "code">("notice");
   const [emailInput, setEmailInput] = useState(email);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -82,14 +83,16 @@ export function SessionExpiredDialog({ email }: { email: string }) {
     e.preventDefault();
     setError(null);
     setLoading(true);
-    const { error: signInError } = await authClient.signIn.email({ email: email || emailInput, password });
+    const result = await passwordStep(email || emailInput, password);
     setLoading(false);
-    if (signInError) {
-      setError(signInError.message ?? t("common.sessionExpired.passwordFailed"));
+    if (result.status === "refused") {
+      setError(result.message);
       return;
     }
     setPassword("");
-    setOpen(false);
+    // US-AUTH-21: the page stays as it is until the code is right too.
+    if (result.status === "code") setStep("code");
+    else setOpen(false);
   }
 
   return (
@@ -105,6 +108,22 @@ export function SessionExpiredDialog({ email }: { email: string }) {
           <AlertDialogFooter>
             <Button onClick={() => setStep("login")}>{t("common.sessionExpired.logInAgain")}</Button>
           </AlertDialogFooter>
+        ) : step === "code" ? (
+          <CodeStep
+            size="default"
+            heading={(title, body) => (
+              <div className="flex flex-col gap-1">
+                <h3 className="text-[14px] font-semibold text-on-surface">{title}</h3>
+                <p className="text-[13px] text-on-surface-muted">{body}</p>
+              </div>
+            )}
+            onSignedIn={() => setOpen(false)}
+            onStartOver={(why) => {
+              setError(why ?? null);
+              setStep("login");
+            }}
+            startOverLabel={t("auth.codeStep.back")}
+          />
         ) : (
           <form className="flex flex-col gap-4" onSubmit={logIn}>
             {error && (

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { secondFactorSchema } from "./two-factor.ts";
 
 /**
  * US-SET-35 (D-290) — deleting the business and everything in it: the Primary
@@ -19,6 +20,8 @@ export const startDeletionBackupSchema = z.object({
   to: z.enum(["bucket", "download"]),
   passphrase: z.string().min(BACKUP_PASSPHRASE_MIN, { error: `Use at least ${BACKUP_PASSPHRASE_MIN} characters.` }).max(200).optional(),
   password: z.string().min(1).max(200).optional(),
+  /** US-AUTH-23 — with the password, when two-factor is on. */
+  code: secondFactorSchema.optional(),
 });
 export type StartDeletionBackup = z.infer<typeof startDeletionBackupSchema>;
 
@@ -26,6 +29,8 @@ export type StartDeletionBackup = z.infer<typeof startDeletionBackupSchema>;
 export const deleteBusinessSchema = z.object({
   name: z.string().min(1, { error: "Type the business's name." }).max(300),
   password: z.string().min(1, { error: "Enter your password." }).max(200),
+  /** US-AUTH-23 — needed when two-factor is on. */
+  code: secondFactorSchema.optional(),
   withoutBackup: z.boolean().optional(),
 });
 export type DeleteBusiness = z.infer<typeof deleteBusinessSchema>;

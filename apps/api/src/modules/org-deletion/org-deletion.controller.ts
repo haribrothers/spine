@@ -1,7 +1,8 @@
-import { Body, Controller, Delete, Get, HttpCode, Post, Res, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Post, Req, Res, UseInterceptors } from "@nestjs/common";
 import { OrgRoles, Session, type UserSession } from "@thallesp/nestjs-better-auth";
 import { deleteBusinessSchema, startDeletionBackupSchema, type BusinessDeleted, type BusinessDeletionStatus, type DeleteBusiness, type StartDeletionBackup } from "@spine/shared";
-import type { Response } from "express";
+import type { Request, Response } from "express";
+import { requestFrom } from "../../auth/two-factor/who";
 import { IdempotencyInterceptor } from "../../common/idempotency.interceptor";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe";
 import { requireOrgId } from "../org/settings.controller";
@@ -22,8 +23,8 @@ export class OrgDeletionController {
   @HttpCode(202)
   @OrgRoles(["owner"])
   @UseInterceptors(IdempotencyInterceptor)
-  async backUp(@Session() session: UserSession, @Body(new ZodValidationPipe(startDeletionBackupSchema)) body: StartDeletionBackup): Promise<BusinessDeletionStatus> {
-    return this.deletion.startBackup(requireOrgId(session), session.user.id, body);
+  async backUp(@Session() session: UserSession, @Req() request: Request, @Body(new ZodValidationPipe(startDeletionBackupSchema)) body: StartDeletionBackup): Promise<BusinessDeletionStatus> {
+    return this.deletion.startBackup(requireOrgId(session), session.user.id, body, requestFrom(request));
   }
 
   @Get("deletion/backup/download")
@@ -35,7 +36,7 @@ export class OrgDeletionController {
   @Delete()
   @OrgRoles(["owner"])
   @UseInterceptors(IdempotencyInterceptor)
-  async remove(@Session() session: UserSession, @Body(new ZodValidationPipe(deleteBusinessSchema)) body: DeleteBusiness): Promise<BusinessDeleted> {
-    return this.deletion.deleteBusiness(requireOrgId(session), session.user.id, body);
+  async remove(@Session() session: UserSession, @Req() request: Request, @Body(new ZodValidationPipe(deleteBusinessSchema)) body: DeleteBusiness): Promise<BusinessDeleted> {
+    return this.deletion.deleteBusiness(requireOrgId(session), session.user.id, body, requestFrom(request));
   }
 }

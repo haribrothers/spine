@@ -1,6 +1,7 @@
 import { ModuleGuard } from "./auth/module.guard";
 import { ActiveMemberGuard } from "./auth/active-member.guard";
 import { PasswordChangeGuard } from "./auth/password-change.guard";
+import { TwoFactorSetupGuard } from "./auth/two-factor/two-factor-setup.guard";
 import { ClientVersionGuard } from "./common/client-version.guard";
 import { Module } from "@nestjs/common";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
@@ -120,6 +121,8 @@ import { PdfModule } from "./modules/pdf/pdf.module";
     { provide: APP_GUARD, useClass: ActiveMemberGuard },
     // US-TEAM-24: after an Owner set their password, PASSWORD_CHANGE_REQUIRED until they choose their own.
     { provide: APP_GUARD, useClass: PasswordChangeGuard },
+    // US-AUTH-22: required two-factor that isn't on yet answers TWO_FACTOR_SETUP_REQUIRED.
+    { provide: APP_GUARD, useClass: TwoFactorSetupGuard },
     { provide: APP_GUARD, useClass: ModuleGuard },
     { provide: APP_GUARD, useClass: CapabilityGuard },
     // A body that fails its schema is a 400 with a readable message, not a 500.

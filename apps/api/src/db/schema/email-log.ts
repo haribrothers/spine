@@ -16,6 +16,7 @@ export const emailKindEnum = pgEnum("email_kind", [
   "password_reset",
   "password_set_by_owner",
   "email_changed",
+  "two_factor",
   "verification",
   "data_export",
   "test",

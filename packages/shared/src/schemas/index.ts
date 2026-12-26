@@ -9,6 +9,7 @@ export * from "./credit-notes.ts";
 export * from "./payments.ts";
 export * from "./permissions.ts";
 export * from "./teams.ts";
+export * from "./two-factor.ts";
 export * from "./user-profile.ts";
 export * from "./tax.ts";
 export * from "./tax-profile.ts";

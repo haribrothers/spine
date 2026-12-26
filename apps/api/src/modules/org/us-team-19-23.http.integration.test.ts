@@ -78,6 +78,11 @@ describe("US-TEAM-19 to US-TEAM-23 · Users you can manage from (requires local 
     const invite = (await json<{ id: string; email: string }[]>(await call(owner.cookie, "GET", "/org/invitations"))).find((i) => i.email === staffEmail)!;
     const staff = await signUp(testApp.baseUrl, { email: staffEmail, password: "testpassword123", name: "Kavya Iyer" });
     staffCookie = staff.cookie;
+    // The invitation page reads it first; only the person invited can.
+    const read = (cookie: string) => fetch(`${testApp.baseUrl}/api/auth/organization/get-invitation?id=${invite.id}`, { headers: { cookie } });
+    expect(await (await read(staffCookie)).json()).toMatchObject({ email: staffEmail, role: "staff" });
+    expect((await read(owner.cookie)).status).toBe(403);
+    expect((await read("")).status).toBe(401);
     const accepted = await fetch(`${testApp.baseUrl}/api/auth/organization/accept-invitation`, {
       method: "POST",
       headers: { cookie: staffCookie, "Content-Type": "application/json" },

@@ -98,8 +98,21 @@
   {
     "id": "settings-password-security",
     "path": "/dashboard?settings=security",
-    "alt": "Settings, Password & security: Change password and the list of devices you're signed in on",
+    "alt": "Settings, Password & security: Change password, two-factor sign-in and the list of devices you're signed in on",
     "wait": "Where you're signed in"
+  },
+  {
+    "id": "settings-sign-in-security",
+    "path": "/dashboard?settings=sign-in-security",
+    "alt": "Settings, Sign-in security: who two-factor is required for, from Nobody to Everyone",
+    "wait": "Require two-factor for"
+  },
+  {
+    "id": "settings-two-factor",
+    "path": "/dashboard?settings=security",
+    "click": "Turn on",
+    "alt": "Turn on two-factor: its three steps, Password, Scan and Save codes, starting with your password",
+    "wait": "First, confirm it's you."
   },
   {
     "id": "settings-payment-instructions",

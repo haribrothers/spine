@@ -360,6 +360,36 @@ export function emailChangedEmail(d: { name: string; businessName: string; newEm
   };
 }
 
+const TWO_FACTOR_EMAILS = {
+  two_factor_on: { subject: "Two-factor sign-in is on", said: "Signing in to Spine for {business} now needs a code from your authenticator app as well as your password. Your other devices have been signed out, and any connected agents disconnected." },
+  two_factor_moved: { subject: "Two-factor sign-in moved to another phone", said: "The authenticator app you use to sign in to Spine for {business} was changed. Codes from the old one, and your old recovery codes, no longer work." },
+  two_factor_off: { subject: "Two-factor sign-in is off", said: "Signing in to Spine for {business} now needs only your password." },
+  two_factor_reset: { subject: "Your two-factor sign-in was reset", said: "Your two-factor sign-in for {business} was turned off, you've been signed out everywhere and any connected agents are disconnected. Sign in with your password, then turn it on again in Settings." },
+  recovery_codes_made: { subject: "You have new recovery codes", said: "New recovery codes were made for your Spine account at {business}. The old ones no longer work." },
+  recovery_code_used: { subject: "A recovery code was used", said: "One of your recovery codes was used for your Spine account at {business}." },
+} as const;
+
+/** US-AUTH-20 to US-AUTH-22 — to the person whose two-factor changed. Never a code or the key. */
+export function twoFactorEmail(d: { event: keyof typeof TWO_FACTOR_EMAILS; name: string; businessName: string; when: string; from: string; ownerNames: string; codesLeft?: number }): EmailTemplate {
+  const { subject, said } = TWO_FACTOR_EMAILS[d.event];
+  const help = d.ownerNames ? ` and contact an owner of ${d.businessName} (${d.ownerNames})` : "";
+  return {
+    subject,
+    content: {
+      heading: subject,
+      greeting: `Hi ${firstName(d.name)},`,
+      paragraphs: [said.replace("{business}", d.businessName)],
+      facts: [
+        { label: "When", value: d.when },
+        { label: "From", value: d.from },
+        ...(d.codesLeft === undefined ? [] : [{ label: "Recovery codes left", value: String(d.codesLeft) }]),
+      ],
+      note: `If this was you, there's nothing to do. If it wasn't, change your password straight away${help}.`,
+      footerNote: "You get this email because the way you sign in changed.",
+    },
+  };
+}
+
 /** US-SET-35 — to every Owner once the business has been deleted: who did it, when, and where the last backup is. */
 export function businessDeletedEmail(d: { name: string; businessName: string; deletedBy: string; when: string; backup: { name: string; place: string | null } | null }): EmailTemplate {
   const where = d.backup ? (d.backup.place ? `${d.backup.name}, in ${d.backup.place}` : `${d.backup.name}, downloaded by ${d.deletedBy}`) : "None was made";

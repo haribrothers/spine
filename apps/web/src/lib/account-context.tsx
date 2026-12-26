@@ -11,6 +11,8 @@ export interface Account {
   name: string;
   email: string;
   image: string | null;
+  /** US-AUTH-23 — some changes ask for a code while it's on. */
+  twoFactorEnabled?: boolean;
   themePreference: "system" | "light" | "dark" | string;
   meetingReminderLeadMinutes: number | null;
   digestEnabled: boolean;

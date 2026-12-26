@@ -53,6 +53,19 @@
       "noAccount": "Don't have an account?",
       "signUp": "Sign up"
     },
+    "codeStep": {
+      "title": "Enter your code",
+      "body": "Open your authenticator app and type the code for Spine.",
+      "code": "6-digit code",
+      "recoveryTitle": "Use a recovery code",
+      "recoveryBody": "Type one of the 10 codes you saved when you turned two-factor on. Each works once.",
+      "recoveryCode": "Recovery code",
+      "useRecovery": "Use a recovery code",
+      "useApp": "Use a code from my app",
+      "someoneElse": "Log in as someone else",
+      "back": "Back to password",
+      "lostBoth": "Lost your phone and your codes? Ask an owner to reset your two-factor. If you're the owner, whoever runs this server can turn it off for you: see “Two-factor sign-in” in the guide."
+    },
     "signup": {
       "closedTitle": "This Spine is invite-only",
       "closedBody": "{{business}} already has an owner, so new accounts are created by invitation. Ask an owner to invite you — you'll get an email with a link to join.",
@@ -77,7 +90,8 @@
       "save": "Save password",
       "saveFailed": "Couldn't save the password. Try again.",
       "expired": "Link expired or already used?",
-      "requestNewOneSentence": "Request a new one."
+      "requestNewOneSentence": "Request a new one.",
+      "saved": "Your new password is saved."
     },
     "forgotPassword": {
       "title": "Reset your password",
@@ -104,6 +118,12 @@
       "notYou": "Not you?",
       "nobodyElse": "Nobody else at {{business}} will see it.",
       "yourBusiness": "your business"
+    },
+    "twoFactorRequired": {
+      "title": "Set up two-factor sign-in",
+      "body": "{{business}} asks you to sign in with a code from your phone as well as your password. You need an authenticator app on your phone, and about two minutes.",
+      "yourBusiness": "Your business",
+      "loadError": "This page couldn't load. Refresh to try again."
     },
     "acceptInvite": {
       "title": "You've been invited",
@@ -1239,7 +1259,6 @@
       "markAllRead": "Mark all read"
     },
     "sessionExpired": {
-      "passwordFailed": "That password didn't work. Try again.",
       "title": "You've been signed out",
       "description": "Your session ended, so this change wasn't saved yet. Log in again to save it — the draft stays open in this tab.",
       "logInAgain": "Log in again",
@@ -1461,6 +1480,10 @@
         "open": "More actions",
         "title": "More actions"
       }
+    },
+    "codeField": {
+      "label": "Code from your authenticator app",
+      "helper": "Or one of your recovery codes."
     }
   },
   "contacts": {
@@ -4501,6 +4524,22 @@
       "body": "Photos, expenses and sign-offs reach your office — even when there’s no signal.",
       "footer": "Your office sets up your account — you’ll sign in next.",
       "getStarted": "Get started"
+    },
+    "twoFactor": {
+      "checking": "Checking your code",
+      "codeEmpty": "Enter the code first.",
+      "intro": "{{business}} asks you to sign in with a code as well as your password. You need an authenticator app on this phone, such as Google Authenticator, 1Password or Aegis.",
+      "waiting_one": "{{count}} item waiting to send stays on this phone until you're done.",
+      "waiting_other": "{{count}} items waiting to send stay on this phone until you're done.",
+      "passwordHint": "To confirm it's you.",
+      "keyTitle": "Add Spine to your authenticator app",
+      "keyIntro": "Open the app from here, or add an account in it and paste the key. Then type the code it shows.",
+      "noApp": "No authenticator app opened. Install one, or copy the key into the one you use.",
+      "key": "Key",
+      "copyErrorDescription": "Press and hold the text to copy it yourself.",
+      "codesTitle": "Save your recovery codes",
+      "copyCodes": "Copy codes",
+      "shareCodes": "Save or share codes"
     }
   },
   "mobileWork": {
@@ -6849,7 +6888,11 @@
           "devices",
           "sessions",
           "sign out",
-          "signed in"
+          "signed in",
+          "two-factor",
+          "2FA",
+          "authenticator app",
+          "recovery codes"
         ]
       },
       "notifications": {
@@ -6901,6 +6944,16 @@
           "brand colour",
           "app theme",
           "footer"
+        ]
+      },
+      "signInSecurity": {
+        "label": "Sign-in security",
+        "keywords": [
+          "two-factor",
+          "2FA",
+          "require",
+          "authenticator app",
+          "sign-in"
         ]
       },
       "template": {
@@ -7459,6 +7512,112 @@
       "activeNow": "Active now",
       "signOutDevice": "Sign out {{device}}"
     },
+    "twoFactor": {
+      "title": "Two-factor sign-in",
+      "description": "Ask for a code from your phone as well as your password.",
+      "on": "On",
+      "off": "Off",
+      "turnOn": "Turn on",
+      "turnOff": "Turn off",
+      "since_one": "On since {{date}}. {{count}} recovery code left.",
+      "since_other": "On since {{date}}. {{count}} recovery codes left.",
+      "low_one": "You have {{count}} recovery code left. Make new ones, so a lost phone doesn't lock you out.",
+      "low_other": "You have {{count}} recovery codes left. Make new ones, so a lost phone doesn't lock you out.",
+      "low_zero": "You have no recovery codes left. Make new ones, so a lost phone doesn't lock you out.",
+      "required": "Your business requires it, so it can't be turned off.",
+      "loadError": "Couldn't load your two-factor sign-in. Refresh to try again.",
+      "newCodes": "New recovery codes",
+      "move": "Move to a new phone",
+      "password": "Your password",
+      "cancel": "Cancel",
+      "back": "Back",
+      "continue": "Continue",
+      "done": "Done",
+      "failed": "That didn't work. Try again.",
+      "stepPassword": "Password",
+      "stepScan": "Scan",
+      "stepSave": "Save codes",
+      "setup": {
+        "title": "Turn on two-factor",
+        "moveTitle": "Move two-factor to a new phone",
+        "description": "You'll need an authenticator app on your phone, such as Google Authenticator, 1Password or Aegis.",
+        "moveDescription": "Your old phone's codes stop working once the new one is set up.",
+        "confirmYou": "First, confirm it's you.",
+        "scan": "In your authenticator app, add an account and scan this.",
+        "qrAlt": "QR code to scan with your authenticator app",
+        "cantScan": "Can't scan it? Type this key into the app instead.",
+        "copyKey": "Copy key",
+        "keyCopied": "Key copied.",
+        "keyCopiedDescription": "Paste it into your authenticator app.",
+        "openApp": "Open in my authenticator app",
+        "code": "Code from the app",
+        "codeHelper": "6 digits. A new one appears every 30 seconds."
+      },
+      "codes": {
+        "intro": "If you lose your phone, one of these signs you in instead. Each works once, and Spine won't show them again.",
+        "label": "Recovery codes",
+        "copy": "Copy",
+        "download": "Download",
+        "copied": "Recovery codes copied.",
+        "copiedDescription": "Save them somewhere safe, such as a password manager.",
+        "copyError": "Couldn't copy them.",
+        "copyErrorDescription": "Select the text and copy it yourself, or use Download.",
+        "saved": "I've saved these codes somewhere safe",
+        "fileName": "spine-recovery-codes.txt",
+        "fileTitle": "Spine recovery codes for {{email}}",
+        "fileNote": "Each code signs you in once if you don't have your phone. Keep them private."
+      },
+      "newCodesDialog": {
+        "title": "Make new recovery codes",
+        "description": "You get 10 new codes, and the old ones stop working.",
+        "submit": "Make new codes"
+      },
+      "turnOffDialog": {
+        "title": "Turn off two-factor",
+        "description": "Your password alone will sign you in. Your recovery codes stop working, and you can remove Spine from your authenticator app.",
+        "submit": "Turn off"
+      },
+      "onToast": {
+        "title": "Two-factor sign-in is on.",
+        "description": "Your other devices are signed out, and any connected agents are disconnected."
+      },
+      "movedToast": {
+        "title": "Two-factor moved to your new phone.",
+        "description": "Your other devices are signed out, and any connected agents are disconnected."
+      },
+      "newCodesToast": {
+        "title": "New recovery codes made.",
+        "description": "The old ones don't work any more."
+      },
+      "offToast": {
+        "title": "Two-factor sign-in is off.",
+        "description": "You sign in with your password alone."
+      }
+    },
+    "signInSecurity": {
+      "title": "Sign-in security",
+      "description": "Choose who has to sign in with a code from their phone as well as their password.",
+      "legend": "Require two-factor for",
+      "options": {
+        "nobody": "Nobody",
+        "nobodyHint": "Anyone can still turn it on for themselves.",
+        "owners": "Owners",
+        "ownersHint": "They can open everything, including your books and settings.",
+        "owners_staff": "Owners and Staff",
+        "owners_staffHint": "Everyone who works in Spine on the web.",
+        "everyone": "Everyone",
+        "everyoneHint": "Field users too, in the field app."
+      },
+      "whatHappens": "Anyone covered who hasn't set it up is asked to the next time they open Spine, before anything else. The field app needs its newest version.",
+      "without_one": "{{count}} person covered hasn't set it up yet.",
+      "without_other": "{{count}} people covered haven't set it up yet.",
+      "without_zero": "Everyone covered has it on.",
+      "ownFirst": "Turn on two-factor for yourself first. Then you can require it for others.",
+      "goToSecurity": "Open Password & security",
+      "loadError": "This page couldn't load. Close Settings and try again.",
+      "saveError": "Couldn't save that. Try again.",
+      "save": "Save"
+    },
     "modules": {
       "loadError": "The modules didn't load. Try again.",
       "saveError": "The modules weren't saved. Try again.",
@@ -7933,7 +8092,8 @@
         "needsName": "Type the business's name as it's written above to turn this on.",
         "needsPassword": "Enter your password to turn this on.",
         "atOnce": "This deletes everything at once.",
-        "error": "The business couldn't be deleted. Try again."
+        "error": "The business couldn't be deleted. Try again.",
+        "needsCode": "Enter the code from your authenticator app to turn this on."
       },
       "today": "today, {{time}}",
       "onDate": "on {{date}}, {{time}}"
@@ -8091,7 +8251,8 @@
       "badges": {
         "you": "You",
         "primaryOwner": "Primary Owner",
-        "deactivated": "Deactivated"
+        "deactivated": "Deactivated",
+        "twoFactor": "Two-factor"
       },
       "everything": "Everything",
       "fieldAccess": "Field access",
@@ -8144,7 +8305,6 @@
         "description": "{{name}} is the Primary Owner now.",
         "they": "They"
       },
-      "transferFailed": "Couldn't transfer primary ownership.",
       "menu": {
         "promote": "Promote to Owner",
         "demote": "Demote to Staff",
@@ -8152,7 +8312,8 @@
         "primaryOwnerPasswordNote": "Only {{first}} can change their own password, from Profile.",
         "transfer": "Transfer primary ownership…",
         "deactivate": "Deactivate",
-        "reactivate": "Reactivate"
+        "reactivate": "Reactivate",
+        "resetTwoFactor": "Reset two-factor"
       },
       "lastActive": {
         "never": "Never signed in",
@@ -8173,6 +8334,10 @@
       "teamsSentence": {
         "noTeam": "{{name}} is on no Team — they can't open anything",
         "onTeams": "{{name}} is on {{list}}"
+      },
+      "twoFactorResetToast": {
+        "title": "{{name}}'s two-factor is off.",
+        "description": "They're signed out everywhere, and sign in with their password alone."
       }
     },
     "passwordDialog": {
@@ -8188,7 +8353,7 @@
       "copied": "Copied",
       "shownToPassOn": "Shown so you can pass it on",
       "whatHappens": "What happens",
-      "signedOut": "{{first}} is signed out on every device, web and phone.",
+      "signedOut": "{{first}} is signed out on every device, web and phone. Any agents they connected are disconnected.",
       "weEmail": "We email {{first}} that an owner changed their password — never the password itself.",
       "giveThem": "Give them the new password yourself, in person or by phone. When they sign in with it, they choose their own.",
       "submit": "Change password"
@@ -8230,7 +8395,8 @@
       "description": "The Primary Owner is this instance's super-admin and can't be demoted or removed by anyone else. Transferring hands that status to another Owner — you'll become a regular Owner afterward, demotable by others going forward.",
       "noOwners": "There are no other Owners yet. Promote a Staff member to Owner first, then you can transfer primary ownership to them.",
       "selectOwner": "Select an owner",
-      "submit": "Transfer"
+      "submit": "Transfer",
+      "password": "Your password"
     },
     "manageTeamsDialog": {
       "failed": "Couldn't save their Teams. Try again.",
@@ -8474,6 +8640,17 @@
       "range_other": "{{first}}–{{last}} of {{total}} entries",
       "previous": "Previous",
       "next": "Next"
+    },
+    "resetTwoFactorDialog": {
+      "title": "Reset {{name}}’s two-factor",
+      "description": "For someone who has lost their phone and their recovery codes. Make sure it's really {{first}} asking.",
+      "whatHappens": "What happens",
+      "off": "{{first}}'s password alone signs them in, until they set two-factor up again.",
+      "signedOut": "{{first}} is signed out on every device, web and phone. Any agents they connected are disconnected.",
+      "weEmail": "We email {{first}} that you did this.",
+      "password": "Your password",
+      "submit": "Reset two-factor",
+      "failed": "Couldn't reset it. Try again."
     }
   },
   "ui": {

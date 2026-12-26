@@ -90,7 +90,7 @@ export async function recordAgentConnection(db: Database, input: { userId: strin
  * them Better Auth's consents and tokens, so the agent has to connect again.
  * `/mcp` checks the connection on every call, so it stops at once.
  */
-export async function endAgentConnections(db: Database, input: { userId: string; clientId?: string; reason: AgentConnectionEnd; actorUserId: string | null }): Promise<number> {
+export async function endAgentConnections(db: Database | Transaction, input: { userId: string; clientId?: string; reason: AgentConnectionEnd; actorUserId: string | null }): Promise<number> {
   return db.transaction(async (tx) => {
     const where = and(eq(agentConnections.userId, input.userId), isNull(agentConnections.endedAt), input.clientId ? eq(agentConnections.oauthClientId, input.clientId) : undefined);
     const ended = await tx.update(agentConnections).set({ endedAt: new Date(), endedReason: input.reason }).where(where).returning();

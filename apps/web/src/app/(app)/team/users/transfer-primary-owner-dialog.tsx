@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   AlertDescription,
@@ -12,6 +12,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  FormField,
+  PasswordInput,
   Select,
   SelectContent,
   SelectItem,
@@ -19,6 +21,8 @@ import {
   SelectValue,
   Spinner,
 } from "@spine/ui";
+import { CodeField, useCodeField } from "../../../../components/two-factor/code-field";
+import { refusal } from "../../../../lib/refusal";
 import { useT } from "../../../../lib/i18n";
 import type { MemberRow as MemberRowData } from "../../../../lib/members";
 
@@ -27,7 +31,8 @@ import type { MemberRow as MemberRowData } from "../../../../lib/members";
  * to an existing Owner, via an explicit confirmed action (never a side
  * effect of demote/deactivate). `owners` is pre-filtered by the caller to
  * exclude the current Primary Owner themselves — the API also rejects
- * self-transfer, but the picker shouldn't offer it at all.
+ * self-transfer, but the picker shouldn't offer it at all. With two-factor on
+ * it asks for the password and a code (US-AUTH-23).
  */
 export function TransferPrimaryOwnerDialog({
   open,
@@ -38,23 +43,38 @@ export function TransferPrimaryOwnerDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   owners: MemberRowData[];
-  onTransfer: (newPrimaryOwnerMemberId: string) => Promise<void>;
+  /** Throws when it's refused, so the reason shows here. */
+  onTransfer: (newPrimaryOwnerMemberId: string, identity: { password?: string; code?: string }) => Promise<void>;
 }) {
   const t = useT();
   const [selected, setSelected] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | undefined>();
+  const code = useCodeField();
+  useEffect(() => {
+    if (!open) return;
+    setError(null);
+    setPassword("");
+    setPasswordError(undefined);
+    code.reset();
+  }, [open]);
 
   async function handleTransfer() {
     if (!selected) return;
     setBusy(true);
     setError(null);
+    setPasswordError(undefined);
+    code.clearError();
     try {
-      await onTransfer(selected);
+      await onTransfer(selected, code.needed ? { password, ...code.body } : {});
       onOpenChange(false);
       setSelected("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("team.transferDialog.failed"));
+      const why = refusal(err);
+      if (why?.field === "password") setPasswordError(why.message);
+      else if (!code.refused(err)) setError(why?.message ?? t("team.transferDialog.failed"));
     } finally {
       setBusy(false);
     }
@@ -67,7 +87,7 @@ export function TransferPrimaryOwnerDialog({
           <DialogTitle>{t("team.transferDialog.title")}</DialogTitle>
           <DialogDescription>{t("team.transferDialog.description")}</DialogDescription>
         </DialogHeader>
-        <DialogBody>
+        <DialogBody className="flex flex-col gap-4">
           {error && (
             <Alert variant="critical">
               <AlertDescription>{error}</AlertDescription>
@@ -89,12 +109,20 @@ export function TransferPrimaryOwnerDialog({
               </SelectContent>
             </Select>
           )}
+          {owners.length > 0 && code.needed && (
+            <>
+              <FormField label={t("team.transferDialog.password")} errorText={passwordError}>
+                {(field) => <PasswordInput {...field} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />}
+              </FormField>
+              <CodeField state={code} disabled={busy} />
+            </>
+          )}
         </DialogBody>
         <DialogFooter>
           <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={busy}>
             {t("team.common.cancel")}
           </Button>
-          <Button onClick={handleTransfer} disabled={busy || !selected}>
+          <Button onClick={handleTransfer} disabled={busy || !selected || !code.ready || (code.needed && !password)}>
             {busy ? <Spinner size="sm" /> : t("team.transferDialog.submit")}
           </Button>
         </DialogFooter>

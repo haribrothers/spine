@@ -29,7 +29,7 @@ describe("US-SET-31", () => {
     // US-MCP-04: Connected agents, shown only while that module is on.
     expect(labels("account")).toEqual(["Profile", "Password & security", "Notifications", "Connected agents", "About Spine"]);
     // US-AI-01 (D-242): AI assistant follows Modules; US-MCP-02: Connected agents follows AI.
-    expect(labels("business")).toEqual(["Business profile", "Branding", "Industry template", "Currency & locale", "Modules", "AI assistant", "Connected agents"]);
+    expect(labels("business")).toEqual(["Business profile", "Branding", "Sign-in security", "Industry template", "Currency & locale", "Modules", "AI assistant", "Connected agents"]);
     expect(labels("money")).toEqual(["Financial year", "Tax", "GST", "Chart of accounts", "Opening balances", "Payment instructions"]);
     expect(labels("documents")).toEqual(["Numbering", "Documents", "Emails", "Automatic reminders"]);
     expect(labels("sales")).toEqual(["Pipeline stages", "Repeat quote conversion", "Upcoming meetings", "Meeting reminders"]);

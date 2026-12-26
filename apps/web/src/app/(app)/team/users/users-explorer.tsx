@@ -48,6 +48,7 @@ import { replaceQuery } from "../../../../lib/replace-query";
 import { useToast } from "../../../../components/toast-host";
 import { REFRESH_ON_RETURN_MS, updatedLabel } from "../../contacts/contacts-list-state";
 import { ChangeMemberPasswordDialog } from "./change-member-password-dialog";
+import { ResetTwoFactorDialog } from "./reset-two-factor-dialog";
 import { ChangeRoleDialog } from "./change-role-dialog";
 import { InvitePeopleDialog } from "./invite-people-dialog";
 import { ManageTeamsDialog } from "./manage-teams-dialog";
@@ -110,6 +111,7 @@ export function UsersExplorer({ currentMemberId }: { currentMemberId: string }) 
   const [viewing, setViewing] = useState<MemberRow | null>(null);
   const [changingRole, setChangingRole] = useState<MemberRow | null>(null);
   const [settingPassword, setSettingPassword] = useState<MemberRow | null>(null);
+  const [resetting, setResetting] = useState<MemberRow | null>(null);
   const [transferOpen, setTransferOpen] = useState(false);
   const loading = useRef(false);
   const showToast = useToast();
@@ -298,6 +300,7 @@ export function UsersExplorer({ currentMemberId }: { currentMemberId: string }) 
               {m.id === currentMemberId && <Badge className="bg-primary/10 text-primary">{t("team.users.badges.you")}</Badge>}
               {m.isPrimaryOwner && <Badge className="bg-paid-bg text-paid">{t("team.users.badges.primaryOwner")}</Badge>}
               {m.isDemo && <Badge className="bg-due-soon-bg text-due-soon">{t("team.common.demo")}</Badge>}
+              {m.twoFactorEnabled && <Badge className="bg-info-bg text-primary">{t("team.users.badges.twoFactor")}</Badge>}
               {!m.isActive && <Badge>{t("team.users.badges.deactivated")}</Badge>}
             </span>
             <span className="truncate text-[12.5px] text-on-surface-muted">{m.email}</span>
@@ -351,13 +354,14 @@ export function UsersExplorer({ currentMemberId }: { currentMemberId: string }) 
     },
     {
       key: "joined",
-      // On a phone this slot holds the person's badges: You, Primary owner, Demo, Deactivated.
+      // On a phone this slot holds the person's badges: You, Primary owner, Demo, Two-factor, Deactivated.
       phone: "badge",
       phoneRender: (m) => (
         <>
           {m.id === currentMemberId && <Badge className="bg-primary/10 text-primary">{t("team.users.badges.you")}</Badge>}
           {m.isPrimaryOwner && <Badge className="bg-paid-bg text-paid">{t("team.users.badges.primaryOwner")}</Badge>}
           {m.isDemo && <Badge className="bg-due-soon-bg text-due-soon">{t("team.common.demo")}</Badge>}
+          {m.twoFactorEnabled && <Badge className="bg-info-bg text-primary">{t("team.users.badges.twoFactor")}</Badge>}
           {!m.isActive && <Badge>{t("team.users.badges.deactivated")}</Badge>}
         </>
       ),
@@ -384,6 +388,7 @@ export function UsersExplorer({ currentMemberId }: { currentMemberId: string }) 
             onDeactivate={() => void deactivate(m)}
             onReactivate={() => void reactivate(m)}
             onChangePassword={() => setSettingPassword(m)}
+            onResetTwoFactor={() => setResetting(m)}
           />
         </div>
       ),
@@ -689,6 +694,15 @@ export function UsersExplorer({ currentMemberId }: { currentMemberId: string }) 
           void load();
         }}
       />
+      <ResetTwoFactorDialog
+        member={resetting}
+        onOpenChange={(open) => !open && setResetting(null)}
+        onReset={(m) => {
+          setResetting(null);
+          showToast(t("team.users.twoFactorResetToast.title", { name: m.name }), t("team.users.twoFactorResetToast.description"));
+          void load();
+        }}
+      />
       <ChangeRoleDialog member={changingRole} teams={teams} onOpenChange={(open) => !open && setChangingRole(null)} onConfirm={(m, role, ids) => void changeRole(m, role, ids)} />
       <UserAccessDrawer
         member={viewing}
@@ -702,16 +716,11 @@ export function UsersExplorer({ currentMemberId }: { currentMemberId: string }) 
         open={transferOpen}
         onOpenChange={setTransferOpen}
         owners={otherOwners}
-        onTransfer={async (newPrimaryOwnerMemberId) => {
+        onTransfer={async (newPrimaryOwnerMemberId, identity) => {
           const to = otherOwners.find((o) => o.id === newPrimaryOwnerMemberId);
-          await act(
-            () =>
-              apiClient.post("/org/members/transfer-primary-owner", {
-                newPrimaryOwnerMemberId,
-              }),
-            [t("team.users.transferToast.title"), t("team.users.transferToast.description", { name: to?.name ?? t("team.users.transferToast.they") })],
-            t("team.users.transferFailed"),
-          );
+          await apiClient.post("/org/members/transfer-primary-owner", { newPrimaryOwnerMemberId, ...identity });
+          showToast(t("team.users.transferToast.title"), t("team.users.transferToast.description", { name: to?.name ?? t("team.users.transferToast.they") }));
+          await load();
         }}
       />
       {confirmDialog}
@@ -737,11 +746,13 @@ function MemberMenu({
   onDeactivate,
   onReactivate,
   onChangePassword,
+  onResetTwoFactor,
 }: {
   member: MemberRow;
   isMe: boolean;
   canTransfer: boolean;
   onChangePassword: () => void;
+  onResetTwoFactor: () => void;
   onView: () => void;
   onManageTeams: () => void;
   onChangeRole: () => void;
@@ -801,6 +812,12 @@ function MemberMenu({
           <DropdownMenuItem onSelect={onChangePassword}>
             <MENU_ICONS.changePassword aria-hidden />
             {t("team.users.menu.changePassword")}
+          </DropdownMenuItem>
+        )}
+        {member.twoFactorEnabled && (staff || field) && !isMe && (
+          <DropdownMenuItem onSelect={onResetTwoFactor}>
+            <MENU_ICONS.resetTwoFactor aria-hidden />
+            {t("team.users.menu.resetTwoFactor")}
           </DropdownMenuItem>
         )}
         {member.isPrimaryOwner && !isMe && (
