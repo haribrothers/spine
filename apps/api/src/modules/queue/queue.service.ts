@@ -1,8 +1,8 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
-import { PgBoss, type Job as PgBossJob } from "pg-boss";
+import { PgBoss, fromDrizzle, type Job as PgBossJob } from "pg-boss";
 import { sql } from "drizzle-orm";
 import { DATABASE } from "../../db/db.module";
-import { poolSize, type Database } from "../../db/client";
+import { poolSize, type Database, type Transaction } from "../../db/client";
 
 /**
  * Thin wrapper around `pg-boss` (PRD stack table: "pg-boss (Postgres-backed
@@ -97,6 +97,24 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
       retryDelay: retry?.retryDelay ?? 5,
       ...(retry?.retryDelayMax !== undefined ? { retryDelayMax: retry.retryDelayMax } : {}),
       retryBackoff: true,
+    });
+  }
+
+  /**
+   * US-SET-35 — enqueue inside a transaction, so the job exists exactly when
+   * what it follows from was committed. The queue must already exist (its
+   * worker makes it). Tried for about two weeks: 30 s apart at first, then up to
+   * every 6 hours.
+   */
+  async sendWithin(tx: Transaction, queueName: string, data: object): Promise<void> {
+    await this.getBoss().send(queueName, data, {
+      db: fromDrizzle(tx, sql),
+      retryLimit: 70,
+      retryDelay: 30,
+      retryDelayMax: 6 * 3600,
+      retryBackoff: true,
+      expireInSeconds: 6 * 3600,
+      retentionSeconds: 60 * 86_400,
     });
   }
 

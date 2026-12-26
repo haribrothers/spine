@@ -7,7 +7,7 @@ import { requestLogging } from "./common/logging/request-logging";
 import { trustProxy } from "./common/trust-proxy";
 import { securityHeaders } from "./common/security-headers";
 import { spineLogger } from "./common/logging/spine-logger";
-import { MigrationError, migrateOnStart } from "./db/migrate-on-start";
+import { MigrationError, migrateOnStart, resolveSnapshotsDir } from "./db/migrate-on-start";
 
 async function bootstrap() {
   installBigIntJsonSerialization();
@@ -17,7 +17,7 @@ async function bootstrap() {
     const production = process.env.NODE_ENV === "production";
     try {
       const { applied, total, snapshot } = await migrateOnStart(process.env.DATABASE_URL, {
-        snapshotDir: process.env.SNAPSHOTS_DIR ?? (production ? "/data/snapshots" : ".data/snapshots"),
+        snapshotDir: resolveSnapshotsDir(),
         requireSnapshot: production,
         pgDump: process.env.PG_DUMP,
         log: (line) => spineLogger.log(line, "Migrations"),

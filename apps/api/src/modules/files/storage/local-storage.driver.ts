@@ -65,6 +65,11 @@ export class LocalStorageDriver implements StorageDriver {
     await rm(this.pathFor(key), { force: true });
   }
 
+  async deleteAllFor(orgId: string): Promise<void> {
+    if (orgId.includes("/")) throw new UnsafeStorageKeyError(orgId);
+    await rm(this.pathFor(orgId), { recursive: true, force: true });
+  }
+
   async exists(key: string): Promise<boolean> {
     try {
       return (await stat(this.pathFor(key))).isFile();

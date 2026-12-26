@@ -28,6 +28,9 @@ class BucketStandIn implements StorageDriver {
   async delete(key: string) {
     this.objects.delete(key);
   }
+  async deleteAllFor(orgId: string) {
+    for (const key of [...this.objects.keys()]) if (key.startsWith(`${orgId}/`)) this.objects.delete(key);
+  }
   async exists(key: string) {
     return this.objects.has(key);
   }

@@ -7,6 +7,8 @@ import { SPINE_DOCS_URL } from "@spine/shared";
  * a page with no guide of its own opens the guide's start page.
  */
 export const HELP_BASE = "/help/";
+/** US-SET-35: how to restore a backup, in the guide this server serves (it needs no sign-in). */
+export const RESTORE_GUIDE = `${HELP_BASE}self-hosting/backups/#restore`;
 export const ONLINE_DOCS_URL = SPINE_DOCS_URL;
 
 const ROUTES: [prefix: string, guide: string][] = [

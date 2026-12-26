@@ -35,6 +35,7 @@ import {
   ShieldAlert,
   Sparkles,
   ToggleRight,
+  Trash2,
   type LucideIcon,
   UserCog,
   UserRound,
@@ -72,6 +73,7 @@ import { LeadStagesPane } from "../app/settings/panes/lead-stages-pane";
 import { RemindersPane } from "../app/settings/panes/reminders-pane";
 import { DataPane } from "../app/settings/panes/data-pane";
 import { DataExportPane } from "../app/settings/panes/data-export-pane";
+import { DeleteBusinessPane } from "../app/settings/panes/delete-business-pane";
 import { QuoteConversionGuardPane } from "../app/settings/panes/quote-conversion-guard-pane";
 import { DashboardMeetingsScopePane } from "../app/settings/panes/dashboard-meetings-scope-pane";
 import { MeetingReminderLeadTimePane } from "../app/settings/panes/meeting-reminder-lead-time-pane";
@@ -85,6 +87,8 @@ export const SETTINGS_GROUPS = [
   { key: "sales", label: t("settings.groups.sales") },
   { key: "data", label: t("settings.groups.data") },
   { key: "team", label: t("settings.groups.team") },
+  // US-SET-35 (D-290): last and in red, away from the panes people open every day.
+  { key: "danger", label: t("settings.groups.danger") },
 ] as const;
 type GroupKey = (typeof SETTINGS_GROUPS)[number]["key"];
 
@@ -93,8 +97,8 @@ export interface SettingsSection {
   label: string;
   icon: LucideIcon;
   group: GroupKey;
-  /** `close` shuts the dialog, for a pane that links to a page of its own. */
-  render?: (close: () => void) => React.ReactNode;
+  /** `close` shuts the dialog, for a pane that links to a page of its own; `openPane` goes to another pane. */
+  render?: (close: () => void, openPane: (key: string) => void) => React.ReactNode;
   /** A Team link: closes Settings and opens the page (US-SET-31). */
   href?: string;
   /** Shown only for this tax country (US-TAX-12: GST is India's). */
@@ -154,6 +158,8 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   { key: "teams", label: t("settings.sections.teams.label"), icon: Shield, group: "team", href: "/team/teams", keywords: [...t("settings.sections.teams.keywords", { returnObjects: true })] },
   { key: "audit-log", label: t("settings.sections.auditLog.label"), icon: History, group: "team", href: "/team/audit-log", keywords: [...t("settings.sections.auditLog.keywords", { returnObjects: true })] },
   { key: "email-log", label: t("settings.sections.emailLog.label"), icon: Mails, group: "team", href: "/emails", keywords: [...t("settings.sections.emailLog.keywords", { returnObjects: true })] },
+  // US-SET-35 (D-290): the Primary Owner's; the pane tells other Owners who that is. Nothing here is a change to save.
+  { key: "delete-business", label: t("settings.sections.deleteBusiness.label"), icon: Trash2, group: "danger", render: (_close, openPane) => <DeleteBusinessPane onOpenPane={openPane} />, keywords: [...t("settings.sections.deleteBusiness.keywords", { returnObjects: true })], savesOnChange: true },
 ];
 
 /** The pane Settings opens on: Business profile for Owners, Profile for everyone else (US-SET-30). */
@@ -311,6 +317,11 @@ export function SettingsDialog({
     setQuery("");
   }
 
+  function openPane(key: string) {
+    const section = sections.find((s) => s.key === key);
+    if (section) void choose(section);
+  }
+
   async function requestClose(next: boolean) {
     if (next) return onOpenChange(true);
     if (await canLeave()) onOpenChange(false);
@@ -353,13 +364,13 @@ export function SettingsDialog({
               <Search size={14} aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-on-surface-muted" />
               <Input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onSearchKey} placeholder={t("settings.dialog.searchPlaceholder")} aria-label={t("settings.dialog.searchPlaceholder")} className="h-8.5 pl-8 text-[13px]" />
             </div>
-            <div ref={listRef} className="-mx-1 flex min-h-0 flex-col gap-px overflow-y-auto px-1" data-testid="settings-sections">
+            <div ref={listRef} className="-mx-1 flex min-h-0 flex-col gap-px overflow-y-auto px-1 pb-1" data-testid="settings-sections">
               {SETTINGS_GROUPS.map((group) => {
                 const inGroup = results.filter((r) => r.section.group === group.key);
                 if (inGroup.length === 0) return null;
                 return (
                   <Fragment key={group.key}>
-                    <span className="shrink-0 px-2 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-on-surface-muted first:pt-1">{group.label}</span>
+                    <span className={cn("shrink-0 px-2 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide first:pt-1", group.key === "danger" ? "mt-3 border-t border-border text-overdue first:mt-0 first:border-t-0" : "text-on-surface-muted")}>{group.label}</span>
                     {inGroup.map(({ section, matches }) => {
                       const on = section.key === active.key && !searching;
                       const focused = searching && results[cursor]?.section.key === section.key;
@@ -377,7 +388,7 @@ export function SettingsDialog({
                             on || focused ? "bg-info-bg font-semibold text-primary" : "text-on-surface hover:bg-surface-sunken",
                           )}
                         >
-                          <Icon size={15} aria-hidden className={cn("shrink-0", on || focused ? "text-primary" : "text-on-surface-muted")} />
+                          <Icon size={15} aria-hidden className={cn("shrink-0", group.key === "danger" ? "text-overdue" : on || focused ? "text-primary" : "text-on-surface-muted")} />
                           <span className="min-w-0 flex-1">
                             {section.label}
                             {searching && matches.length > 0 && (
@@ -419,7 +430,7 @@ export function SettingsDialog({
               {t("settings.dialog.back")}
             </Button>
             <SettingsDirtyContext.Provider value={{ markSaved }}>
-              <div className={cn("mx-auto w-full", active.key === "documents" ? "max-w-5xl" : "max-w-3xl")}>{active.render?.(() => onOpenChange(false))}</div>
+              <div className={cn("mx-auto w-full", active.key === "documents" ? "max-w-5xl" : "max-w-3xl")}>{active.render?.(() => onOpenChange(false), openPane)}</div>
             </SettingsDirtyContext.Provider>
           </div>
         </div>

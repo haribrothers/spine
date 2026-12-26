@@ -78,6 +78,50 @@ async function sha256File(path: string): Promise<string> {
 }
 
 /**
+ * Opens a backup into `work` and checks it: the passphrase, the version, and
+ * every file in it against its checksum. Changes nothing outside `work`.
+ */
+async function openBackup(archive: string, passphrase: string | undefined, work: string, log: (line: string) => void): Promise<{ manifest: BackupManifest; content: string }> {
+  let tarball = archive;
+  if (await isEncrypted(archive)) {
+    if (!passphrase) throw new RestoreRefusedError("This backup is encrypted. Run the restore again with its passphrase (--passphrase, or BACKUP_PASSPHRASE).");
+    log("Decrypting the backup…");
+    tarball = join(work, "archive.tar.gz");
+    await decryptFile(archive, tarball, passphrase);
+  }
+  const content = join(work, "content");
+  await mkdir(content);
+  await run("tar", ["-xzf", tarball, "-C", content]).catch(() => {
+    throw new RestoreRefusedError("This file isn't a Spine backup, or it's damaged.");
+  });
+  const manifest = JSON.parse(await readFile(join(content, "manifest.json"), "utf8").catch(() => "null")) as BackupManifest | null;
+  if (!manifest?.database) throw new RestoreRefusedError("This file isn't a Spine backup: it has no manifest.");
+  if (manifest.format > BACKUP_FORMAT) throw new RestoreRefusedError(`This backup was made by a newer Spine (${manifest.spineVersion}). Upgrade this install to ${manifest.spineVersion} or later first (./upgrade.sh), then restore.`);
+  const current = spineVersion();
+  if (compareVersions(manifest.spineVersion, current) > 0) {
+    throw new RestoreRefusedError(`This backup is from Spine ${manifest.spineVersion}, which is newer than this install (Spine ${current}). Upgrade this install to ${manifest.spineVersion} or later first (./upgrade.sh), then restore.`);
+  }
+
+  log("Checking every file in the backup…");
+  if ((await sha256File(join(content, manifest.database.file))) !== manifest.database.sha256) throw new RestoreRefusedError("The backup is damaged: the database dump doesn't match its checksum. Nothing was changed.");
+  for (const entry of manifest.files.entries) {
+    const sum = await sha256File(join(content, "files", entry.id)).catch(() => null);
+    if (sum !== entry.sha256) throw new RestoreRefusedError(`The backup is damaged: ${entry.key} is missing or doesn't match its checksum. Nothing was changed.`);
+  }
+  return { manifest, content };
+}
+
+/** US-SET-35 — whether a finished backup would restore: opens it and checks everything a restore checks. Throws what's wrong. */
+export async function checkBackup(archive: string, passphrase?: string): Promise<BackupManifest> {
+  const work = await mkdtemp(join(tmpdir(), "spine-restore-"));
+  try {
+    return (await openBackup(archive, passphrase, work, () => {})).manifest;
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+}
+
+/**
  * US-OPS-04 — puts a backup (US-OPS-03) back: checks everything first (the
  * passphrase, the version, every checksum, that this install is empty and
  * shares the backup's AUTH_SECRET), and only then replaces the database with
@@ -88,32 +132,7 @@ export async function restoreBackup(options: RestoreOptions): Promise<RestoreRes
   const log = options.log ?? (() => {});
   const work = await mkdtemp(join(tmpdir(), "spine-restore-"));
   try {
-    let tarball = options.archive;
-    if (await isEncrypted(options.archive)) {
-      if (!options.passphrase) throw new RestoreRefusedError("This backup is encrypted. Run the restore again with its passphrase (--passphrase, or BACKUP_PASSPHRASE).");
-      log("Decrypting the backup…");
-      tarball = join(work, "archive.tar.gz");
-      await decryptFile(options.archive, tarball, options.passphrase);
-    }
-    const content = join(work, "content");
-    await mkdir(content);
-    await run("tar", ["-xzf", tarball, "-C", content]).catch(() => {
-      throw new RestoreRefusedError("This file isn't a Spine backup, or it's damaged.");
-    });
-    const manifest = JSON.parse(await readFile(join(content, "manifest.json"), "utf8").catch(() => "null")) as BackupManifest | null;
-    if (!manifest?.database) throw new RestoreRefusedError("This file isn't a Spine backup: it has no manifest.");
-    if (manifest.format > BACKUP_FORMAT) throw new RestoreRefusedError(`This backup was made by a newer Spine (${manifest.spineVersion}). Upgrade this install to ${manifest.spineVersion} or later first (./upgrade.sh), then restore.`);
-    const current = spineVersion();
-    if (compareVersions(manifest.spineVersion, current) > 0) {
-      throw new RestoreRefusedError(`This backup is from Spine ${manifest.spineVersion}, which is newer than this install (Spine ${current}). Upgrade this install to ${manifest.spineVersion} or later first (./upgrade.sh), then restore.`);
-    }
-
-    log("Checking every file in the backup…");
-    if ((await sha256File(join(content, manifest.database.file))) !== manifest.database.sha256) throw new RestoreRefusedError("The backup is damaged: the database dump doesn't match its checksum. Nothing was changed.");
-    for (const entry of manifest.files.entries) {
-      const sum = await sha256File(join(content, "files", entry.id)).catch(() => null);
-      if (sum !== entry.sha256) throw new RestoreRefusedError(`The backup is damaged: ${entry.key} is missing or doesn't match its checksum. Nothing was changed.`);
-    }
+    const { manifest, content } = await openBackup(options.archive, options.passphrase, work, log);
 
     const here = authSecretFingerprint();
     const secretChanged = Boolean(manifest.authSecretFingerprint && here && manifest.authSecretFingerprint !== here);

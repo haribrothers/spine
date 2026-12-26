@@ -38,6 +38,7 @@ export * from "./ai.ts";
 export * from "./agents.ts";
 export * from "./audit-log.ts";
 export * from "./data-export.ts";
+export * from "./org-deletion.ts";
 export * from "./search.ts";
 export * from "./banking.ts";
 export * from "./attachments.ts";

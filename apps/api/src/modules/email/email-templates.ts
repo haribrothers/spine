@@ -360,6 +360,26 @@ export function emailChangedEmail(d: { name: string; businessName: string; newEm
   };
 }
 
+/** US-SET-35 — to every Owner once the business has been deleted: who did it, when, and where the last backup is. */
+export function businessDeletedEmail(d: { name: string; businessName: string; deletedBy: string; when: string; backup: { name: string; place: string | null } | null }): EmailTemplate {
+  const where = d.backup ? (d.backup.place ? `${d.backup.name}, in ${d.backup.place}` : `${d.backup.name}, downloaded by ${d.deletedBy}`) : "None was made";
+  return {
+    subject: `${d.businessName} was deleted from Spine`,
+    content: {
+      heading: `${d.businessName} was deleted from Spine`,
+      greeting: `Hi ${firstName(d.name)},`,
+      paragraphs: [`Every record, file and account of ${d.businessName} has been permanently deleted from its Spine, and everyone has been signed out.`],
+      facts: [
+        { label: "Deleted by", value: d.deletedBy },
+        { label: "When", value: d.when },
+        { label: "Last backup", value: where },
+      ],
+      note: d.backup ? "Restoring the backup needs its passphrase and the AUTH_SECRET of the server it was made on." : undefined,
+      footerNote: `You get this email because you were an owner of ${d.businessName}.`,
+    },
+  };
+}
+
 /** The button a notification gets, from where its in-app link points. */
 function recordButton(link: string): string {
   const section = link.split(/[/?]/)[1] ?? "";

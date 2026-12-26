@@ -142,6 +142,17 @@
       "accepted": "Accepted",
       "due": "Due",
       "paid": "Paid"
+    },
+    "businessDeleted": {
+      "title": "{{business}} has been deleted",
+      "titlePlain": "The business has been deleted",
+      "body": "Every record, file and account is gone from this server, and everyone has been signed out.",
+      "lastBackup": "Your last backup",
+      "inPlace": "is {{name}} in {{place}}.",
+      "onComputer": "is {{name}}, which you downloaded.",
+      "howToRestore": "How to restore it",
+      "startAgain": "Start a new business",
+      "note": "Whoever signs up here first owns the new business. If you're finished with Spine, turn this server off."
     }
   },
   "banking": {
@@ -6816,7 +6827,8 @@
       "documents": "Documents & emails",
       "sales": "Sales & meetings",
       "data": "Data",
-      "team": "Team"
+      "team": "Team",
+      "danger": "Danger zone"
     },
     "sections": {
       "profile": {
@@ -7114,6 +7126,17 @@
           "email log",
           "sent emails",
           "failed emails"
+        ]
+      },
+      "deleteBusiness": {
+        "label": "Delete business",
+        "keywords": [
+          "danger zone",
+          "delete account",
+          "delete all data",
+          "close account",
+          "erase",
+          "start again"
         ]
       }
     },
@@ -7815,6 +7838,105 @@
       "groupPlaceholder": "e.g. CGST + SGST",
       "groupRates": "Rates",
       "selectRates": "Select rates…"
+    },
+    "deleteBusiness": {
+      "title": "Delete business",
+      "description": "Permanently delete {{business}} and everything in this Spine. This can't be undone.",
+      "descriptionPlain": "Permanently delete the business and everything in this Spine. This can't be undone.",
+      "loadError": "This page couldn't load. Close Settings and try again.",
+      "goes": {
+        "title": "Know what goes",
+        "recordsLabel": "Every record:",
+        "records": "{{contacts}}, {{quotes}}, {{invoices}}, {{jobs}}, your books and their history",
+        "contacts_one": "{{n}} contact",
+        "contacts_other": "{{n}} contacts",
+        "quotes_one": "{{n}} quote",
+        "quotes_other": "{{n}} quotes",
+        "invoices_one": "{{n}} invoice",
+        "invoices_other": "{{n}} invoices",
+        "jobs_one": "{{n}} job",
+        "jobs_other": "{{n}} jobs",
+        "filesLabel": "Every file:",
+        "files_one": "{{n}} photo, receipt or PDF ({{size}})",
+        "files_other": "{{n}} photos, receipts and PDFs ({{size}})",
+        "accountsLabel": "Every account:",
+        "accounts_one": "{{n}} person is signed out, and the field app stops working for them",
+        "accounts_other": "{{n}} people are signed out, and the field app stops working for them",
+        "linksLabel": "Every link:",
+        "links": "{{quotes}} and {{agents}}",
+        "sharedQuotes_one": "{{n}} quote shared with a customer",
+        "sharedQuotes_other": "{{n}} quotes shared with customers",
+        "agents_one": "{{n}} connected agent",
+        "agents_other": "{{n}} connected agents",
+        "keepBooksBefore": "You may have to keep your books for several years for tax. Check first, or",
+        "keepBooksLink": "export your records",
+        "keepBooksAfter": "to keep a copy you can read without Spine."
+      },
+      "backup": {
+        "title": "Back up first",
+        "storage": "Your backup storage",
+        "lastBackup": "last backup {{when}}",
+        "neverBackedUp": "not backed up yet",
+        "start": "Back up now",
+        "or": "Or",
+        "downloadLink": "download an encrypted backup",
+        "toComputer": "to this computer.",
+        "noStorage": "No backup storage is set up on this server, so download a complete, encrypted backup to this computer.",
+        "storageProblem": "Your backup storage can't be used: {{problem}}",
+        "download": "Download a backup",
+        "startError": "The backup couldn't start. Try again.",
+        "passphrase": "Passphrase for this backup",
+        "passphraseHint": "{{min}} characters or more. Spine doesn't keep it, and nobody can open the backup without it.",
+        "passphraseAgain": "Type the passphrase again",
+        "passphraseShort": "Use at least {{min}} characters.",
+        "passphraseMismatch": "The two passphrases don't match.",
+        "password": "Your password",
+        "make": "Make the backup",
+        "cancel": "Cancel",
+        "running": "Backing up everything…",
+        "progressLabel": "Backup progress",
+        "ofBytes": "{{done}} of {{total}}",
+        "stages": {
+          "database": "Copying the database",
+          "files": "Copying files",
+          "archive": "Encrypting",
+          "upload": "Uploading",
+          "check": "Checking"
+        },
+        "carriesOn": "You can close Settings. It carries on, and this page picks up where it was.",
+        "interrupted": "Spine restarted before the backup finished. Nothing has been deleted. Back up again.",
+        "failedTitle": "The backup didn't finish",
+        "failed": "{{reason}} Nothing has been deleted. Try again, or download the backup instead.",
+        "failedDownload": "{{reason}} Nothing has been deleted. Try again.",
+        "tryAgain": "Try again",
+        "downloadInstead": "Download backup instead",
+        "withoutLabel": "Delete without a backup.",
+        "withoutHint": "Nobody, not even Spine's makers, can bring the data back.",
+        "readyTitle": "Backed up {{when}} · {{size}} · checked",
+        "ready": "Saved as {{name}}. Later backups never remove it. To restore it you need your backup passphrase and this server's AUTH_SECRET, so keep both.",
+        "readyDownloaded": "Downloaded as {{name}}. To restore it you need its passphrase and this server's AUTH_SECRET, so keep both.",
+        "toDownloadTitle": "Your backup is ready · {{size}} · checked",
+        "toDownload": "Download {{name}} and keep it somewhere safe. It's removed from this server after an hour.",
+        "downloadNow": "Download",
+        "downloadAgain": "Download again",
+        "missingFiles_one": "{{n}} file's contents were already missing from Spine, so it isn't in the backup.",
+        "missingFiles_other": "{{n}} files' contents were already missing from Spine, so they aren't in the backup."
+      },
+      "confirm": {
+        "title": "Confirm it's you",
+        "typeName": "Type {{business}}",
+        "password": "Your password",
+        "delete": "Delete business",
+        "deleting": "Deleting…",
+        "needsBackup": "Back up first to turn this on.",
+        "needsDownload": "Download the backup to turn this on.",
+        "needsName": "Type the business's name as it's written above to turn this on.",
+        "needsPassword": "Enter your password to turn this on.",
+        "atOnce": "This deletes everything at once.",
+        "error": "The business couldn't be deleted. Try again."
+      },
+      "today": "today, {{time}}",
+      "onDate": "on {{date}}, {{time}}"
     }
   },
   "setup": {

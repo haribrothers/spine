@@ -13,6 +13,15 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-26 — US-SET-35: delete the business and everything in it
+
+- **Settings › Danger zone › Delete business**, for the Primary Owner: what goes, a complete backup first, then the business's name and your password. Everything then goes at once: records, files, accounts, shared links, queued work and the snapshots taken before upgrades. Spine is as on a first install. Backups made earlier stay (D-290).
+- The backup goes to the backup storage set up on the server, or downloads. It's always encrypted, is opened and checked before it counts, and later backups never remove it. Only when a backup has failed can the business be deleted without one.
+- Every Owner is emailed who deleted the business, when, and where the last backup is.
+- **API:** `GET /org/deletion`, `POST /org/deletion/backup`, `GET /org/deletion/backup/download`, `DELETE /org`. No migration and no new setting.
+- The guide has a page for it, and Backups says how to get a deleted business back. On a phone, Branding's colour picker is now wide enough to tap.
+- **Tests:** `us-set-35.http.integration.test.ts` (including restoring the last backup into a clean install), `us-set-35.test.tsx`, `us-set-35.spec.ts`. `us-ops-62.spec.ts` now opens every Settings pane at phone width; it only saw the list before. QA section 302.
+
 ### 2026-12-26 — US-OPS-65: a row's actions stay in view in a wide table
 
 - From 768px up, the last column of a table (⋯, or a row's buttons) stays at the right edge while the other columns scroll under it, with a soft edge while there's more to see. It has the row's own hover and selected tint. It covers every list, the opening balances tabs, a payment's "Applied to" and a journal entry's lines.

@@ -30,6 +30,12 @@
     "wait": "Prepare export"
   },
   {
+    "id": "settings-delete-business",
+    "path": "/dashboard?settings=delete-business",
+    "alt": "Settings, Danger zone, Delete business: what goes, Back up first and Confirm it's you",
+    "wait": "Know what goes"
+  },
+  {
     "id": "settings-documents",
     "path": "/dashboard?settings=documents",
     "alt": "Settings, Documents: tabs for each document type, paper size, title, columns and terms beside a live sample invoice",

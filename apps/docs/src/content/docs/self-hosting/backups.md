@@ -51,6 +51,8 @@ Set these in `.env` and every backup is encrypted and uploaded, keeping 7 daily 
 
 Only encrypted archives are uploaded.
 
+These settings also give the Primary Owner **Back up now** in [Settings › Delete business](../../guide/settings/delete-business/). That last backup is named `spine-final-…`, and clearing out old copies never removes it.
+
 ## Restore
 
 ```bash
@@ -58,6 +60,10 @@ Only encrypted archives are uploaded.
 ```
 
 Spine stops while it restores and starts again with the backup's data. Everything is checked before anything changes. An encrypted backup asks for its passphrase (or reads `BACKUP_PASSPHRASE`). On an install that already has data, add `--replace` to delete it first. A backup from a newer version of Spine is refused: upgrade first.
+
+### After deleting the business
+
+Your last backup is named `spine-final-<date>-<time>.tar.gz.enc`. Download it from your bucket, or use the copy you saved, and run `./restore.sh <archive>` on the same server. If someone has already signed up there again, add `--replace`, which deletes their new business first.
 
 ### On a new machine
 

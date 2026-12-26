@@ -1,0 +1,46 @@
+---
+title: Delete your business
+description: Permanently delete your business and everything in your Spine, after a complete backup.
+sidebar:
+  order: 18
+---
+
+Deleting your business removes everything in your Spine: every record, file and account. Use it to start again from nothing, or when you've finished with Spine. It can't be undone, so Spine makes a complete backup first.
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+import Screenshot from "../../../../components/Screenshot.astro";
+
+<Aside type="note" title="Who can do this">Only the Primary Owner. Other Owners see who that is. To hand it over instead, see [Team and permissions](../../team/).</Aside>
+
+<Steps>
+
+1. **Open Settings › Delete business** — It's in the **Danger zone**, at the bottom of the list.
+
+2. **Know what goes** — The page counts your records, files, people and shared links. You may have to keep your books for several years for tax. If so, [export your records](../data-export/) first: you can read that copy without Spine.
+
+3. **Back up first** —
+   - **Back up now** sends a complete, encrypted backup to the backup storage set up on your server. You can close Settings while it runs.
+   - **Download an encrypted backup** saves the same backup to your computer. If your server has no backup passphrase, you choose one here (12 characters or more) and enter your password.
+
+   Spine opens the finished backup and checks every file in it. It counts for one hour.
+
+4. **Confirm it's you** — Type your business's name exactly as shown, and your password. **Delete business** turns on once all three steps are done.
+
+5. **Press Delete business** — Everything is deleted at once, with no second question.
+
+</Steps>
+
+<Screenshot id="settings-delete-business" alt="Settings, Danger zone, Delete business: what goes, Back up first and Confirm it's you" />
+
+## If the backup fails
+
+The page says why, and nothing is deleted. Try again, or download the backup instead. If neither works, you can tick **Delete without a backup**. Nobody can bring the data back after that.
+
+## What happens afterwards
+
+- Everyone is signed out, on the web and in the field app. Links to quotes you shared stop working, and so do connected agents.
+- Every Owner gets an email saying who deleted the business, when, and where the last backup is (if your server sends email).
+- Your Spine is as it was when first installed. **Whoever signs up first owns the new business**, so sign up straight away, or turn the server off if you've finished with it.
+- Backups made earlier, and emails already sent, aren't deleted.
+
+<Aside type="caution" title="Keep these to restore your business">You need the backup's passphrase and your server's `AUTH_SECRET`. See [Restore](../../../self-hosting/backups/#restore).</Aside>

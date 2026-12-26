@@ -37,6 +37,7 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   user: "User",
   team: "Team",
   data_export: "Data export",
+  final_backup: "Backup before deleting",
   money_account: "Money account",
   bank_transfer: "Transfer",
   bank_transaction: "Money in or out",

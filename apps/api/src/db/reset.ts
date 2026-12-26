@@ -10,11 +10,13 @@ import { createDb } from "./client";
  * whole Postgres container) for the common "wipe my data, keep my schema"
  * case during local iteration.
  *
- * Deliberately not exposed as an API endpoint or wired into any app UI —
- * this drops ALL organisations/users, not just demo data (see
- * apps/api/src/modules/demo-data for the app-facing, org-scoped,
- * demo-only equivalent). CLI-only, guarded by requiring DATABASE_URL to
- * point somewhere and printing exactly what ran.
+ * Not exposed as an API endpoint or wired into any app UI — this drops ALL
+ * organisations/users, not just demo data (see apps/api/src/modules/demo-data
+ * for the org-scoped, demo-only equivalent), with nothing asked first. The
+ * app's own "Delete business" (US-SET-35, modules/org-deletion) is separate:
+ * it needs a backup and the Primary Owner's password, and keeps pg-boss's own
+ * queues working. CLI-only, guarded by requiring DATABASE_URL to point
+ * somewhere and printing exactly what ran.
  *
  * Every table in the `public` schema is truncated, read from `pg_tables`
  * when it runs rather than kept as a list, so a table added by a later

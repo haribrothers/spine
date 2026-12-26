@@ -1,15 +1,17 @@
 import {
   CreateBucketCommand,
   DeleteObjectCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
   HeadBucketCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { Readable } from "node:stream";
-import { type ByteRange, type StorageDriver, StoredObjectExistsError, StoredObjectMissingError } from "./storage-driver";
+import { type ByteRange, type StorageDriver, StoredObjectExistsError, StoredObjectMissingError, UnsafeStorageKeyError } from "./storage-driver";
 
 export interface S3Config {
   endpoint: string;
@@ -84,6 +86,21 @@ export class S3StorageDriver implements StorageDriver {
 
   async delete(key: string): Promise<void> {
     await this.client.send(new DeleteObjectCommand({ Bucket: this.config.bucket, Key: key }));
+  }
+
+  async deleteAllFor(orgId: string): Promise<void> {
+    if (!orgId || orgId.includes("/")) throw new UnsafeStorageKeyError(orgId);
+    let token: string | undefined;
+    do {
+      const page = await this.client.send(new ListObjectsV2Command({ Bucket: this.config.bucket, Prefix: `${orgId}/`, ContinuationToken: token }));
+      const keys = (page.Contents ?? []).flatMap((o) => (o.Key ? [{ Key: o.Key }] : []));
+      if (keys.length) {
+        const result = await this.client.send(new DeleteObjectsCommand({ Bucket: this.config.bucket, Delete: { Objects: keys } }));
+        // A bulk delete answers 200 even when some keys were refused.
+        if (result.Errors?.length) throw new Error(`${result.Errors.length} stored files couldn't be deleted: ${result.Errors[0]?.Message ?? result.Errors[0]?.Code ?? "refused"}`);
+      }
+      token = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (token);
   }
 
   async exists(key: string): Promise<boolean> {

@@ -38,6 +38,7 @@ export type AuditEntityType =
   | "user"
   // US-SET-16: data exports prepared and downloaded.
   | "data_export"
+  | "final_backup"
   // US-BANK-01: bank, cash and card accounts added, renamed, archived or restored.
   | "money_account"
   // US-BANK-04/05: transfers and other money in or out, recorded and deleted.

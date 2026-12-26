@@ -36,7 +36,7 @@ export const RECORDS: [string, (id: string) => string][] = [
 export const PANES = [
   "profile", "security", "notifications", "my-connected-agents", "about", "business", "branding", "template", "currency", "modules", "ai", "agents",
   "fiscal-year", "tax", "accounts", "opening-balances", "payment-instructions", "numbering", "documents", "emails", "reminders", "lead-stages",
-  "quote-conversion-guard", "dashboard-meetings-scope", "meeting-reminder-lead-time", "data-export", "data",
+  "quote-conversion-guard", "dashboard-meetings-scope", "meeting-reminder-lead-time", "data-export", "data", "delete-business",
 ];
 
 export async function firstId(page: Page, path: string): Promise<string | null> {
