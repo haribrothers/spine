@@ -88,6 +88,8 @@ export interface JobPhoto {
   lockedBy?: JobPhotoLockReason | null;
   /** Whether the signed-in person may delete it (the API decides, by the same rules it enforces). */
   canDelete?: boolean;
+  /** US-JOB-40 — whether they may change its caption and milestone (the same rules). */
+  canEdit?: boolean;
 }
 
 export interface JobNote {

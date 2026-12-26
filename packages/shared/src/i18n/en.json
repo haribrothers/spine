@@ -3527,6 +3527,7 @@
       "photosAdded_one": "Photo added",
       "photosAdded_other": "{{count}} photos added",
       "withDetail": "with {{detail}}",
+      "photoUpdated": "Photo edited",
       "photoRemoved": "Photo removed",
       "noteAdded": "Note added",
       "crewAssigned": "Crew assigned",
@@ -3540,6 +3541,7 @@
     "photoViewer": {
       "position": "{{group}} · {{index}} of {{total}}",
       "download": "Download",
+      "edit": "Edit details",
       "delete": "Delete photo",
       "close": "Close",
       "previous": "Previous photo",
@@ -3557,7 +3559,7 @@
       "dismiss": "Dismiss",
       "uploading": "Uploading",
       "title": "Photos",
-      "hint": "Add several at once, or drop them here.",
+      "hint": "Add several at once, or drop them here. You choose the milestone and captions next.",
       "addPhotos": "Add photos",
       "empty": "No photos yet. Photos taken when a milestone is completed show here too.",
       "openAria": "Open {{name}} full size",
@@ -3565,8 +3567,32 @@
       "actionsAria": "Actions for {{name}}",
       "open": "Open",
       "download": "Download",
+      "edit": "Edit details",
       "delete": "Delete photo",
-      "lockedNote": "Photos with an invoiced milestone are locked: only an Owner can delete them, with a reason."
+      "lockedNote": "Photos with an invoiced milestone are locked: only an Owner can edit them, or delete them with a reason."
+    },
+    "photoAdd": {
+      "title_one": "Add photo",
+      "title_other": "Add {{count}} photos",
+      "description": "Choose what they show. You can change it later.",
+      "milestone": "Milestone",
+      "noMilestone": "Site photos (no milestone)",
+      "milestoneInvoiced": "{{name}} · invoiced",
+      "invoicedNote": "This milestone is invoiced. Once added, only an Owner can edit or delete these photos.",
+      "caption": "Caption",
+      "captionNamed": "Caption for {{name}}",
+      "captionPlaceholder": "Optional, e.g. North wall",
+      "remove": "Leave out {{name}}",
+      "cancel": "Cancel",
+      "add_one": "Add photo",
+      "add_other": "Add {{count}} photos"
+    },
+    "photoEdit": {
+      "title": "Edit photo details",
+      "description": "The job's activity keeps a note of what changed.",
+      "save": "Save changes",
+      "saved": "Photo details saved",
+      "failed": "The details couldn't be saved. Try again."
     },
     "photoDelete": {
       "title": "Delete this photo?",

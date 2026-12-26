@@ -7,12 +7,14 @@ import { MENU_ICONS } from "../../../../lib/menu-icons";
 import { apiClient } from "../../../../lib/api-client";
 import { useT } from "../../../../lib/i18n";
 import { useCapability } from "../../../../lib/capabilities-context";
+import { useMyRole } from "../../../../lib/role-context";
 import { orgLocaleTag } from "../../../../lib/money";
 import { PHOTO_ACCEPT } from "../../../../lib/upload-types";
 import { groupPhotos } from "../job-page-state";
 import type { Job, JobPhoto, Milestone, UploadedFile } from "../types";
 import { PhotoViewer, photoUrl } from "./photo-viewer";
 import { usePhotoDelete } from "./delete-photo-dialog";
+import { AddPhotosDialog, usePhotoEdit, type PhotoToAdd } from "./photo-details-dialogs";
 
 interface Upload {
   key: string;
@@ -23,11 +25,12 @@ interface Upload {
 /**
  * US-JOB-36 (D-215) — the job's photos, grouped under "Site photos" and
  * each milestone they were added with. "Add photos" (or a drop on the
- * card) takes several files at once: each uploads on its own tile, one
- * that fails says why, and the rest carry on. A photo opens full size in
+ * card) takes several files at once, then asks which milestone they show
+ * and for captions (US-JOB-40): each uploads on its own tile, one that
+ * fails says why, and the rest carry on. A photo opens full size in
  * PhotoViewer. Uploads go to `POST /files`, then `POST /jobs/:id/photos`.
- * US-JOB-39: each photo's menu (Open, Download, Delete photo) and the
- * viewer offer Delete to whoever may delete it (usePhotoDelete).
+ * Each photo's menu and the viewer offer "Edit details" (US-JOB-40) and
+ * Delete (US-JOB-39) to whoever may change it.
  */
 export function PhotosSection({ job, milestones, onChanged }: { job: Job; milestones: Milestone[]; onChanged?: () => void }) {
   const t = useT();
@@ -35,7 +38,9 @@ export function PhotosSection({ job, milestones, onChanged }: { job: Job; milest
   const inputRef = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<JobPhoto[] | null>(null);
   const [uploads, setUploads] = useState<Upload[]>([]);
+  const [choosing, setChoosing] = useState<File[] | null>(null);
   const [dragging, setDragging] = useState(false);
+  const isOwner = useMyRole() === "owner";
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<{ group: string; index: number } | null>(null);
   const now = useMemo(() => new Date(), []);
@@ -53,6 +58,21 @@ export function PhotosSection({ job, milestones, onChanged }: { job: Job; milest
 
   const groups = useMemo(() => groupPhotos(photos ?? [], milestones, now, orgLocaleTag()), [photos, milestones, now]);
   const openGroup = open ? groups.find((g) => g.key === open.group) : undefined;
+
+  const editor = usePhotoEdit({
+    jobId: job.id,
+    milestones,
+    isOwner,
+    // The viewer stays on the photo, in the group it's in now.
+    onSaved: (saved) => {
+      const next = (photos ?? []).map((p) => (p.id === saved.id ? { ...p, caption: saved.caption, milestoneId: saved.milestoneId } : p));
+      const group = groupPhotos(next, milestones, now, orgLocaleTag()).find((g) => g.photos.some((p) => p.id === saved.id));
+      setPhotos(next);
+      setOpen((o) => (o && group ? { group: group.key, index: group.photos.findIndex((p) => p.id === saved.id) } : null));
+      load();
+      onChanged?.();
+    },
+  });
 
   // After a delete the viewer shows the next photo in the group, or closes if it was the last.
   const remover = usePhotoDelete(
@@ -73,20 +93,26 @@ export function PhotosSection({ job, milestones, onChanged }: { job: Job; milest
   );
   const anyLocked = (photos ?? []).some((p) => p.lockedBy === "milestone_invoiced");
 
-  async function uploadAll(files: File[]) {
+  /** The photos among the chosen files go to the dialog that asks what they show. */
+  function choose(files: File[]) {
     const images = files.filter((f) => f.type.startsWith("image/") || /\.heic$/i.test(f.name));
     if (!images.length) {
       setError(t("jobs.photosSection.chooseImages"));
       return;
     }
     setError(null);
-    const batch = images.map((file) => ({ file, key: `${Date.now()}-${Math.random()}` }));
+    setChoosing(images);
+  }
+
+  async function uploadAll(chosen: PhotoToAdd[]) {
+    setChoosing(null);
+    const batch = chosen.map((photo) => ({ ...photo, key: `${Date.now()}-${Math.random()}` }));
     setUploads((current) => [...current, ...batch.map((b) => ({ key: b.key, name: b.file.name, error: null }))]);
     await Promise.all(
-      batch.map(async ({ file, key }) => {
+      batch.map(async ({ file, caption, milestoneId, key }) => {
         try {
           const uploaded = await apiClient.upload<UploadedFile>("/files", file);
-          await apiClient.post(`/jobs/${job.id}/photos`, { fileId: uploaded.id });
+          await apiClient.post(`/jobs/${job.id}/photos`, { fileId: uploaded.id, caption, milestoneId });
           setUploads((current) => current.filter((u) => u.key !== key));
         } catch (err) {
           const why = err instanceof Error ? err.message : t("jobs.photosSection.uploadFailed");
@@ -101,7 +127,7 @@ export function PhotosSection({ job, milestones, onChanged }: { job: Job; milest
   function onFiles(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     e.target.value = "";
-    if (files.length) void uploadAll(files);
+    if (files.length) choose(files);
   }
 
   const dropProps = canUpload
@@ -115,7 +141,7 @@ export function PhotosSection({ job, milestones, onChanged }: { job: Job; milest
         onDrop: (e: React.DragEvent) => {
           e.preventDefault();
           setDragging(false);
-          void uploadAll(Array.from(e.dataTransfer.files));
+          choose(Array.from(e.dataTransfer.files));
         },
       }
     : {};
@@ -227,6 +253,12 @@ export function PhotosSection({ job, milestones, onChanged }: { job: Job; milest
                               {t("jobs.photosSection.download")}
                             </a>
                           </DropdownMenuItem>
+                          {editor.canEdit(photo) && (
+                            <DropdownMenuItem onSelect={() => editor.request(photo)}>
+                              <MENU_ICONS.edit aria-hidden />
+                              {t("jobs.photosSection.edit")}
+                            </DropdownMenuItem>
+                          )}
                           {remover.canDelete(photo) && (
                             <>
                               <DropdownMenuSeparator />
@@ -248,6 +280,8 @@ export function PhotosSection({ job, milestones, onChanged }: { job: Job; milest
         </div>
       )}
 
+      <AddPhotosDialog files={choosing} milestones={milestones} onCancel={() => setChoosing(null)} onAdd={(chosen) => void uploadAll(chosen)} />
+      {editor.dialog}
       {remover.dialog}
       <PhotoViewer
         photos={openGroup?.photos ?? []}
@@ -255,6 +289,8 @@ export function PhotosSection({ job, milestones, onChanged }: { job: Job; milest
         groupLabel={openGroup?.label ?? ""}
         onIndexChange={(index) => setOpen((o) => (o ? { ...o, index } : o))}
         onClose={() => setOpen(null)}
+        canEdit={editor.canEdit}
+        onEdit={editor.request}
         canDelete={remover.canDelete}
         onDelete={remover.request}
       />

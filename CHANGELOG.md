@@ -29,6 +29,14 @@ What landed, newest first. Add an entry with every change, in the format at the 
 - "Apply this customer's credit?" had its button labels on two lines, and "Record tax payment" had a button past its edge. Both are now wider, with their three buttons on one row, and no popup splits a label any more. Phones still stack them.
 - **Tests:** `us-ops-63.spec.ts`, and an `AlertDialog` component test. QA section 301.
 
+### 2026-12-26 — US-JOB-40: photos ask for their milestone, and can be corrected
+
+- Adding photos to a job on the web now asks which milestone they show and takes a caption for each before anything uploads. "Edit details", in a photo's menu and in the full-size view, changes either later. The job's activity says so.
+- The people who may delete a photo may edit it. Once its milestone is invoiced, or the job is completed or cancelled, only an Owner can (D-288). The two Team rights are now called "Add, edit and delete own job photos" and "Edit and delete others' job photos".
+- In the full-size view, ← and → typed in a dialog's field no longer change the photo behind it.
+- **API:** `PUT /jobs/:id/photos/:photoId`.
+- **Tests:** `us-job-40.http.integration.test.ts`, `us-job-40.spec.ts`. QA section 300.
+
 ### 2026-12-26 — The field app for 1.0.0-beta.8
 
 - `spine-1.0.0-beta.8.apk` (build 1024) is on the release page. The release notes say how to install it, or update to it, on an Android phone.

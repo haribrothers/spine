@@ -9,6 +9,7 @@ import {
   completeMilestoneSchema,
   addJobPhotoSchema,
   removeJobPhotoSchema,
+  updateJobPhotoSchema,
   addJobNoteSchema,
   createVariationOrderSchema,
   assignJobSchema,
@@ -22,7 +23,7 @@ import { MilestonesService } from "./milestones.service";
 import { InvoicesService } from "../invoices/invoices.service";
 import { VariationOrdersService } from "./variation-orders.service";
 import { JobCostingService } from "./job-costing.service";
-import { AddJobNoteDto, AddJobPhotoDto, AssignJobDto, CompleteMilestoneDto, RemoveJobPhotoDto } from "./jobs.dto";
+import { AddJobNoteDto, AddJobPhotoDto, AssignJobDto, CompleteMilestoneDto, RemoveJobPhotoDto, UpdateJobPhotoDto } from "./jobs.dto";
 
 /**
  * PRD F4 — jobs and their milestones. GET routes are readable by any
@@ -316,6 +317,22 @@ export class JobsController {
   }
 
   /**
+   * US-JOB-40 (D-288) — change a photo's caption or milestone. The caller
+   * must reach the job (Field: assigned, else 404); ownership and the lock
+   * are checked in the service.
+   */
+  @Put(":id/photos/:photoId")
+  @OrgRoles(["owner", "staff", "field"])
+  @UseInterceptors(IdempotencyInterceptor)
+  @ApiBody({ type: UpdateJobPhotoDto })
+  async updatePhoto(@Session() session: UserSession, @Param("id") id: string, @Param("photoId") photoId: string, @Body() body: unknown) {
+    const orgId = requireOrgId(session);
+    await this.jobAccess.check(orgId, session.user.id, id);
+    const input = updateJobPhotoSchema.parse(body ?? {});
+    return this.jobsService.updatePhoto(orgId, id, session.user.id, photoId, input);
+  }
+
+  /**
    * US-JOB-39 (D-277) — delete a photo added by mistake. The caller must
    * reach the job (Field: assigned, else 404); ownership, the lock and the
    * Owner's reason are checked in the service.
@@ -331,7 +348,7 @@ export class JobsController {
     return this.jobsService.removePhoto(orgId, id, session.user.id, photoId, input);
   }
 
-  /** `GET /jobs/:id/photos/:photoId/history` — mirrors the milestones history route above, scoped to a single job photo (`entityType: "job_photo"`). Create-only resource, so this shows a single "created" row. */
+  /** `GET /jobs/:id/photos/:photoId/history` — mirrors the milestones history route above, scoped to a single job photo (`entityType: "job_photo"`). Shows it being added, edited (US-JOB-40) and removed. */
   @Get(":id/photos/:photoId/history")
   async getPhotoHistory(@Session() session: UserSession, @Param("id") id: string, @Param("photoId") photoId: string) {
     const orgId = requireOrgId(session);

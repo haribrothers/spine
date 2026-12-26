@@ -24,6 +24,8 @@ test.describe("US-JOB-36", () => {
       { name: "gate-north.jpg", mimeType: "image/jpeg", buffer },
       { name: "broken.jpg", mimeType: "image/jpeg", buffer },
     ]);
+    // US-JOB-40: the milestone and captions first; nothing uploads until "Add 2 photos".
+    await page.getByTestId("photo-add-dialog").getByRole("button", { name: "Add 2 photos" }).click();
     const failed = photos.getByTestId("photo-upload").filter({ hasText: "broken.jpg" });
     await expect(failed).toContainText("This file is over the 10 MB limit.");
     await expect(page.getByRole("tab", { name: "Photos, 3" })).toBeVisible();
