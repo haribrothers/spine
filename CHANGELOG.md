@@ -13,6 +13,12 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-26 — US-OPS-64: a PDF shows its first page where it's attached
+
+- A PDF receipt was an empty box in the expense form, on the expense and when approving it: the page embedded the file, which the API's security headers rightly refuse. Its first page is now a picture, there and in every record's Attachments. A PDF that can't be drawn keeps its badge, or says there's no preview.
+- **API:** `GET /files/:id/preview`, for whoever may read the file (D-289).
+- **Tests:** `us-ops-64.http.integration.test.ts` (drawn right, refused like the file, damaged files), `us-ops-64.spec.ts`. QA section 301.
+
 ### 2026-12-26 — US-OPS-63: popup buttons are never split over two lines
 
 - "Apply this customer's credit?" had its button labels on two lines, and "Record tax payment" had a button past its edge. Both are now wider, with their three buttons on one row, and no popup splits a label any more. Phones still stack them.

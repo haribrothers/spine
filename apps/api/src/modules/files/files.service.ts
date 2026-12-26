@@ -8,6 +8,7 @@ import {
   Logger,
   NotFoundException,
   ServiceUnavailableException,
+  UnprocessableEntityException,
   UnsupportedMediaTypeException,
 } from "@nestjs/common";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, like } from "drizzle-orm";
@@ -42,6 +43,7 @@ import type { AttachmentEntityType } from "@spine/shared";
 import { MAX_FILE_LINK_SECONDS, signFileLink } from "./file-link";
 import { UNSUPPORTED_TYPE_MESSAGE, sniffMimeType, stripGpsLocation } from "./upload-safety";
 import { registerEmailLogoReader } from "../email/email-brand";
+import { NO_PREVIEW_MESSAGE, PreviewCache, pdfFirstPage } from "./pdf-preview";
 import { createStorageDrivers, resolveFilesDir, type StorageDrivers } from "./storage/storage-config";
 import { type ByteRange, type StorageDriver, StoredObjectMissingError, fileKey } from "./storage/storage-driver";
 
@@ -382,6 +384,19 @@ export class FilesService {
     const problem = await this.verify(file);
     if (problem) throw new ConflictException(DAMAGED_FILE_MESSAGE);
     return { kind: "stream", file, stream: await this.open(driver, file, range) };
+  }
+
+  private readonly previews = new PreviewCache();
+
+  /**
+   * US-OPS-64 (D-289) — a PDF's first page as a JPEG, for `GET
+   * /files/:id/preview`, after the caller has checked who may read `file`.
+   * Drawn from the stored bytes with either driver. Anything but a PDF, or
+   * a PDF that can't be drawn, has none (422).
+   */
+  async preview(file: FileRow): Promise<Buffer> {
+    if (file.mimeType !== "application/pdf") throw new UnprocessableEntityException(NO_PREVIEW_MESSAGE);
+    return this.previews.get(file.id, async () => pdfFirstPage((await this.readBytes(file.orgId, file.id)).bytes));
   }
 
   /** The whole file in memory — for small files the server itself embeds, such as a logo in a PDF. */

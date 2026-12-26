@@ -2354,7 +2354,8 @@
     },
     "receipt": {
       "label": "Receipt",
-      "openFull": "Open the {{label}} full size"
+      "openFull": "Open the {{label}} full size",
+      "noPreview": "No preview for this file. Open it to see it."
     },
     "header": {
       "descriptionWithCategories": "Submit an expense for approval. Categories are managed from Expenses › Categories.",

@@ -32,6 +32,7 @@ import {
 } from "@spine/shared";
 import { apiClient } from "../lib/api-client";
 import { PHOTO_OR_PDF_ACCEPT } from "../lib/upload-types";
+import { PdfPreview } from "./pdf-preview";
 import { useToast } from "./toast-host";
 import { t as translate, useT } from "../lib/i18n";
 import { orgLocaleTag } from "../lib/money";
@@ -60,12 +61,15 @@ function FileBadge({ contentType, fileId, name }: { contentType: string; fileId?
   if (isImage && fileId) {
     return <img src={fileUrl(fileId)} alt="" className="h-10 w-10 shrink-0 rounded-sm border border-border object-cover" />;
   }
-  const label = contentType === "application/pdf" ? "PDF" : (name.split(".").pop() ?? "").toUpperCase().slice(0, 4);
-  return (
-    <span aria-hidden="true" className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-[11px] font-semibold", contentType === "application/pdf" ? "bg-overdue-bg text-overdue" : "bg-surface-sunken text-on-surface-muted")}>
+  const isPdf = contentType === "application/pdf";
+  const label = isPdf ? "PDF" : (name.split(".").pop() ?? "").toUpperCase().slice(0, 4);
+  const badge = (
+    <span aria-hidden="true" className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-[11px] font-semibold", isPdf ? "bg-overdue-bg text-overdue" : "bg-surface-sunken text-on-surface-muted")}>
       {label || <FileText size={16} />}
     </span>
   );
+  // US-OPS-64: a PDF shows its first page.
+  return isPdf && fileId ? <PdfPreview fileId={fileId} alt="" className="h-10 w-10 shrink-0 rounded-sm border border-border object-cover object-top" fallback={badge} /> : badge;
 }
 
 /** How a locked record is named in the remove dialog: "This bill is recorded, …". */

@@ -116,6 +116,28 @@ export class FilesController {
   }
 
   /**
+   * US-OPS-64 (D-289) — a PDF's first page as a picture, for thumbnails: the
+   * API's responses are never framed (US-OPS-18), so a page can't embed the
+   * PDF itself. Served to whoever may read the file, by the same check as
+   * `GET /files/:id`; 422 when there's nothing to draw.
+   */
+  @Get(":id/preview")
+  async preview(@Session() session: UserSession, @Param("id") id: string, @Headers("if-none-match") ifNoneMatch: string | undefined, @Res() res: Response) {
+    const orgId = requireOrgId(session);
+    const file = await this.filesService.getMetadata(orgId, id);
+    await this.filesService.assertReadableBy(orgId, session.user.id, file);
+    const etag = `"${file.id}-preview"`;
+    res.setHeader("ETag", etag);
+    res.setHeader("Cache-Control", "private, no-cache");
+    if (ifNoneMatch?.split(",").some((tag) => tag.trim().replace(/^W\//, "") === etag)) {
+      res.status(304).end();
+      return;
+    }
+    const image = await this.filesService.preview(file);
+    res.status(200).setHeader("Content-Type", "image/jpeg").setHeader("Content-Length", String(image.length)).end(image);
+  }
+
+  /**
    * US-OPS-27 — with the `local` driver the API streams the file with its
    * type, size, `ETag` and range support; with `s3` it redirects to a
    * presigned URL valid for 5 minutes. Either way the file must belong to
