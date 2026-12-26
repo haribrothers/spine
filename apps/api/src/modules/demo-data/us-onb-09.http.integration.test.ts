@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { ServiceUnavailableException } from "@nestjs/common";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { DemoDataStatus } from "@spine/shared";
 import { createDb, type Database } from "../../db/client";
@@ -83,7 +83,8 @@ describe("US-ONB-09 · load demo data to explore (requires local Postgres)", () 
     let attempts: number;
     try {
       res = await seed(cookie);
-      attempts = spy.mock.calls.length;
+      // The demo's own files. The PDFs of its issued documents, stored by a background job, are nobody's upload.
+      attempts = spy.mock.calls.filter(([org, input]) => org === orgId && input.uploadedByUserId !== null).length;
     } finally {
       spy.mockRestore();
     }
@@ -98,7 +99,7 @@ describe("US-ONB-09 · load demo data to explore (requires local Postgres)", () 
     const demoJobs = await db.select({ id: jobs.id }).from(jobs).where(and(eq(jobs.orgId, orgId), eq(jobs.isDemo, true)));
     expect(demoJobs).toHaveLength(3);
     expect(await db.select().from(jobPhotos).innerJoin(jobs, eq(jobPhotos.jobId, jobs.id)).where(eq(jobs.orgId, orgId))).toHaveLength(0);
-    expect(await db.select().from(files).where(eq(files.orgId, orgId))).toHaveLength(0);
+    expect(await db.select().from(files).where(and(eq(files.orgId, orgId), isNotNull(files.uploadedByUserId)))).toHaveLength(0);
     expect((await db.select().from(expenses).where(eq(expenses.orgId, orgId))).length).toBeGreaterThan(0);
     const status = (await (await fetch(`${testApp.baseUrl}/demo-data/status`, { headers: { cookie } })).json()) as DemoDataStatus;
     expect(status.hasDemoData).toBe(true);
