@@ -14,7 +14,7 @@ const keytool = [process.env.JAVA_HOME && join(process.env.JAVA_HOME, "bin/keyto
   .find((path) => existsSync(path));
 
 const FAKE_NPX = `#!/bin/sh
-echo "$*" >> "$FAKE_NPX_LOG"
+echo "build $SPINE_BUILD_NUMBER: $*" >> "$FAKE_NPX_LOG"
 exit 1
 `;
 
@@ -45,7 +45,8 @@ function setup() {
         ...env,
       },
     });
-    return { ...result, built: existsSync(log) && readFileSync(log, "utf8").includes("expo prebuild") };
+    const calls = existsSync(log) ? readFileSync(log, "utf8") : "";
+    return { ...result, built: calls.includes("expo prebuild"), buildNumber: Number(calls.match(/^build (\d+): expo prebuild/m)?.[1]) };
   };
   return { keystore, run };
 }
@@ -56,6 +57,15 @@ describe("US-MOB-28 · the beta build checks the release keystore before buildin
     const file = keystore("spine.jks", "JKS", "st$re! pass", "k3y pass");
     const result = run({ SPINE_ANDROID_KEYSTORE: file, SPINE_ANDROID_KEYSTORE_PASSWORD: "st$re! pass", SPINE_ANDROID_KEY_PASSWORD: "k3y pass" });
     assert.ok(result.built, result.stderr);
+  });
+
+  it("numbers the build above every earlier beta's (751 at 1.0.0-beta.6), or Android refuses the update", () => {
+    const { keystore, run } = setup();
+    const file = keystore("spine.jks", "JKS", "right-pass");
+    const result = run({ SPINE_ANDROID_KEYSTORE: file, SPINE_ANDROID_KEYSTORE_PASSWORD: "right-pass", SPINE_ANDROID_KEY_PASSWORD: "right-pass" });
+    const commits = Number(spawnSync("git", ["-C", repo, "rev-list", "--count", "HEAD"], { encoding: "utf8" }).stdout);
+    assert.equal(result.buildNumber, 1000 + commits);
+    assert.ok(result.buildNumber > 751);
   });
 
   it("stops before building when the keystore's password is wrong", () => {

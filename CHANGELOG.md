@@ -13,6 +13,11 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-26 — The field app's build numbers carry on from the earlier betas
+
+- **`scripts/mobile/build-beta.sh`** numbers a build 1000 plus the commit count. The betas up to 1.0.0-beta.6 went up to build 751, before this repository's history began, so counting commits alone made the next APK build 22, and Android refuses to install a lower number over a higher one.
+- **Tests:** `us-mob-28.test.mjs` checks the number is above 751.
+
 ### 2026-12-26 — The demo's bank reconciliation works on any day of the month
 
 - **Demo data:** loaded from the 26th to the end of a month, Riverstone Builders (the default demo) had no finished bank reconciliation for last month. The one it had started stayed behind after "Delete all demo data". The demo's bank charges are now on the 1st of last month, so its bank statement always starts there, and every reconciliation the demo starts goes when the demo does.

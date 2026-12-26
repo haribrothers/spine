@@ -5,7 +5,7 @@
  *   with the full version in `extra.spineVersion`, which Profile shows with
  *   "Beta".
  * - the build number from SPINE_BUILD_NUMBER (scripts/mobile/build-beta.sh sets
- *   it to the commit count, so each build is newer than the last), as iOS's
+ *   it to 1000 plus the commit count, so each build is newer than the last), as iOS's
  *   buildNumber and Android's versionCode.
  * - the bundle id (com.h4loom.spine, D-271) from SPINE_IOS_BUNDLE_ID and
  *   SPINE_ANDROID_PACKAGE when they're set, for a test build under another id.
