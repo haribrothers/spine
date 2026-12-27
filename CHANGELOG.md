@@ -4,7 +4,7 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Status
 
-**1.0.0-beta.9**, released 2026-12-26. Phases 0–11 are built. Every Phase 12 (Packaging & 1.0) story is done except US-MOB-29, which comes after the 1.0 tag. The security review was signed off on 2026-11-15.
+**1.0.0-beta.9**, released 2026-12-27. Phases 0–11 are built. Every Phase 12 (Packaging & 1.0) story is done except US-MOB-29, which comes after the 1.0 tag. The security review was signed off on 2026-11-15, and its two-factor sign-in re-check on 2026-12-27.
 
 ## Next up
 
