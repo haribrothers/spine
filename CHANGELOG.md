@@ -13,6 +13,10 @@ What landed, newest first. Add an entry with every change, in the format at the 
 
 ## Completed
 
+### 2026-12-27 — The field app for 1.0.0-beta.9
+
+- `spine-1.0.0-beta.9.apk` (build 1041) is on the release page. The release notes say how to install it, or update to it, on an Android phone.
+
 ### 2026-12-26 — Fixes from the 1.0.0-beta.9 release checks
 
 - **US-OPS-63:** "Apply this customer's credit?" and "Record tax payment" are 576px wide. At 512px, their buttons fitted in Inter but not in the wider font a computer without Inter may show, such as Linux's. `us-ops-63.spec.ts` checks both.
