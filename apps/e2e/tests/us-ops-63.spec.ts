@@ -4,6 +4,14 @@ import { signUpNewOrg } from "./helpers";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4110";
 
+/**
+ * A computer without Inter shows its own font. Linux's (DejaVu Sans) and Verdana, its match on a Mac or Windows,
+ * are about the widest, so buttons that fit in it fit everywhere.
+ */
+async function useWideFont(page: Page) {
+  await page.addStyleTag({ content: `* { font-family: "DejaVu Sans", Verdana, sans-serif !important; }` });
+}
+
 /** The buttons share one row, each label is on one line, and none reaches past the popup's edge. */
 async function expectOneRow(dialog: Locator, names: string[]) {
   const box = (await dialog.boundingBox())!;
@@ -12,8 +20,9 @@ async function expectOneRow(dialog: Locator, names: string[]) {
     const button = dialog.getByRole("button", { name, exact: true });
     const at = (await button.boundingBox())!;
     tops.add(Math.round(at.y));
-    expect(at.x, name).toBeGreaterThanOrEqual(box.x);
-    expect(at.x + at.width, name).toBeLessThanOrEqual(box.x + box.width);
+    // Inside the popup's 20px padding, not only its edge.
+    expect(at.x, name).toBeGreaterThanOrEqual(box.x + 20);
+    expect(at.x + at.width, name).toBeLessThanOrEqual(box.x + box.width - 20);
     const lines = await button.evaluate((el) => {
       const range = el.ownerDocument.createRange();
       range.selectNodeContents(el);
@@ -43,7 +52,10 @@ test.describe("US-OPS-63", () => {
     await page.getByRole("button", { name: "Issue Invoice" }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog.getByRole("heading", { name: "Apply this customer's credit?" })).toBeVisible();
-    await expectOneRow(dialog, await dialog.getByRole("button").allInnerTexts());
+    const names = await dialog.getByRole("button").allInnerTexts();
+    await expectOneRow(dialog, names);
+    await useWideFont(page);
+    await expectOneRow(dialog, names);
     expect(await dialog.getByRole("button").count()).toBe(3);
 
     // On a phone they stack, full width, and still fit.
@@ -63,6 +75,9 @@ test.describe("US-OPS-63", () => {
     await post(`/invoices/${draft.id}/issue`);
     await page.goto("/reports/tax-summary");
     await page.getByRole("button", { name: "Record tax payment" }).click();
-    await expectOneRow(page.getByRole("dialog"), ["Record a tax refund instead", "Cancel", "Record payment"]);
+    const names = ["Record a tax refund instead", "Cancel", "Record payment"];
+    await expectOneRow(page.getByRole("dialog"), names);
+    await useWideFont(page);
+    await expectOneRow(page.getByRole("dialog"), names);
   });
 });

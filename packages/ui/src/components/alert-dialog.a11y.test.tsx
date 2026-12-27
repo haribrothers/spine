@@ -77,7 +77,7 @@ describe("AlertDialog a11y", () => {
         </AlertDialogContent>
       </AlertDialog>,
     );
-    expect(screen.getByTestId("content").className).toContain("max-w-lg");
+    expect(screen.getByTestId("content").className).toContain("max-w-xl");
     for (const button of screen.getAllByRole("button")) expect(button.className).toContain("whitespace-nowrap");
     await expectNoA11yViolations(document.body);
   });
